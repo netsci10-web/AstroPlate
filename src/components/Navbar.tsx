@@ -41,12 +41,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label="AstroPlate 처음 화면으로"
             className="flex items-center gap-2.5 text-left rounded-xl p-1 -m-1 hover:bg-slate-900 transition-colors cursor-pointer min-w-0"
           >
-            <span className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">
-              <Telescope className="w-5 h-5 text-amber-400" />
+            <span className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">
+              <Telescope className="w-6 h-6 text-amber-400" />
             </span>
-            <span className="min-w-0">
-              <span className="block font-bold text-[17px] leading-tight tracking-tight text-slate-100">AstroPlate</span>
-              <span className="hidden sm:block text-xs text-slate-400 truncate">천체사진 위치 찾기 · 성도 맞추기</span>
+            <span className="font-bold text-[22px] sm:text-[26px] leading-none tracking-tight text-slate-100 truncate">
+              AstroPlate
             </span>
           </button>
 
