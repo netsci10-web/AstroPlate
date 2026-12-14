@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useLayoutEffect, useCallback } from 'react';
 import {
   Compass,
   Globe,
@@ -32,6 +32,8 @@ import { HIPS_SURVEYS, HipsTileStore, renderHybridSky, renderPhotoLayer, type Hi
 import { formatDecLabel, formatRaLabel } from '../utils/celestialGrid';
 import { CHART_PROJECTIONS, isChartProjection, makeProjector, maxFovDeg, photoUprightTransform, screenDeltaToBase, type ChartProjection } from '../utils/skyProjection';
 import { skyCoordsToPixel as wcsSkyToPixel } from '../utils/localPlateSolver';
+import { getCachedChartStars, loadChartStarCatalog, type ChartBgStar } from '../utils/chartStarCatalog';
+import { getLoadedAllSkyIndex, queryAllSkyCone } from '../utils/allSkyIndex';
 import {
   BRIGHT_STARS,
   CONSTELLATION_FIGURES,
@@ -71,12 +73,44 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
 
   // Drag Pan state
   const isDraggingRef = useRef(false);
-  const dragStartRef = useRef<{ x: number; y: number; initRa: number; initDec: number }>({
+  const dragStartRef = useRef<{
+    x: number;
+    y: number;
+    initRa: number;
+    initDec: number;
+    initCenterDec: number;
+    rectW: number;
+    rectH: number;
+  }>({
     x: 0,
     y: 0,
     initRa: 0,
     initDec: 0,
+    initCenterDec: 0,
+    rectW: 1000,
+    rectH: 540,
   });
+  const pendingDragPosRef = useRef<{ clientX: number; clientY: number } | null>(null);
+  const dragRafRef = useRef<number | null>(null);
+
+  // Canvas layers (직접 캔버스 렌더링으로 드래그 중 60fps 실시간 추적)
+  const skyCanvasRef = useRef<HTMLCanvasElement>(null);
+  const starsCanvasRef = useRef<HTMLCanvasElement>(null);
+  const photoCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [chartSize, setChartSize] = useState<{ width: number; height: number }>({ width: 1000, height: 540 });
+  const [catalogStars, setCatalogStars] = useState<ChartBgStar[]>(() => getCachedChartStars() ?? []);
+
+  useEffect(() => {
+    let alive = true;
+    loadChartStarCatalog()
+      .then((list) => {
+        if (alive && list.length > 0) setCatalogStars(list);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Display & Visibility Controls
   const [showConstellationLines, setShowConstellationLines] = useState(true);
@@ -272,9 +306,9 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
 
   const isDsoCleanModeActive = !showConstellationLines && !showConstellationNames && showDeepSkyObjects;
 
-  // SVG dimensions for celestial projection
-  const width = 1000;
-  const height = 540;
+  // SVG / Canvas dimensions synced to container size (100% pixel-accurate alignment)
+  const width = chartSize.width;
+  const height = chartSize.height;
 
   // Effective center considering user pan
   const currentCenterRa = (centerRa + panOffset.raDeg + 360) % 360;
@@ -299,7 +333,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
       { projection, ra0: centerRa, dec0: centerDec, fovDeg: chartFovDeg, decSpanDeg: decSpan, width, height },
       corners
     );
-  }, [alignToPhoto, centerRa, centerDec, widthArcsec, heightArcsec, orientation, parity, projection, chartFovDeg, decSpan]);
+  }, [alignToPhoto, centerRa, centerDec, widthArcsec, heightArcsec, orientation, parity, projection, chartFovDeg, decSpan, width, height]);
   const projector = useMemo(
     () =>
       makeProjector({
@@ -314,7 +348,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         rotationDeg: photoUpright?.rotationDeg ?? 0,
         mirror: photoUpright?.mirror ?? false,
       }),
-    [projection, viewCenterRa, viewCenterDec, chartFovDeg, decSpan, photoUpright]
+    [projection, viewCenterRa, viewCenterDec, chartFovDeg, decSpan, width, height, photoUpright]
   );
   const toggleAlignToPhoto = () => {
     setAlignToPhoto((on) => {
@@ -333,41 +367,55 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     Boolean(a && b) && Math.hypot(a!.x - b!.x, a!.y - b!.y) < width * (projector.cylindrical ? 0.5 : 0.75);
   const OFF = { x: -9999, y: -9999 };
 
-  // Convert SVG mouse position to celestial coordinates
+  // 최신 투영·모드 정보 ref (window mousemove 리스너에서 즉시 참조)
+  const dragContextRef = useRef({
+    projector,
+    fovSpan,
+    decSpan,
+    chartMode,
+    centerDec,
+    width,
+    height,
+  });
+  dragContextRef.current = { projector, fovSpan, decSpan, chartMode, centerDec, width, height };
+
+  const applyDragAt = useCallback((clientX: number, clientY: number) => {
+    const ctx = dragContextRef.current;
+    const start = dragStartRef.current;
+    const rectW = Math.max(1, start.rectW);
+    const rectH = Math.max(1, start.rectH);
+
+    // 돌린 화면에서 끈 방향을 북쪽이 위인 화면 기준으로 되돌린다
+    const { dx, dy } = screenDeltaToBase(clientX - start.x, clientY - start.y, ctx.projector.view);
+
+    // 방위 투영은 화면 1px 이 실제 하늘 각도이므로 적경 이동량을 시작 적위의 cos δ 로 나눈다
+    const raDelta = ctx.projector.cylindrical
+      ? (dx / rectW) * ctx.fovSpan
+      : ((dx / rectW) * ctx.width * ctx.projector.degPerPx) / Math.max(0.08, Math.cos((start.initCenterDec * Math.PI) / 180));
+    const decDelta = ctx.projector.cylindrical
+      ? (dy / rectH) * ctx.decSpan
+      : (dy / rectH) * ctx.height * ctx.projector.degPerPx;
+
+    const baseDec = ctx.chartMode === 'all_sky' ? 0 : ctx.centerDec;
+    const minDecOffset = -89.9 - baseDec;
+    const maxDecOffset = 89.9 - baseDec;
+    const nextDec = Math.max(minDecOffset, Math.min(maxDecOffset, start.initDec + decDelta));
+
+    setPanOffset({
+      raDeg: start.initRa + raDelta,
+      decDeg: nextDec,
+    });
+  }, []);
+
+  const stopWindowDragRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopWindowDragRef.current?.(), []);
+
+  // Convert SVG mouse position to celestial coordinates (hover readout only; drag runs on window)
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (isDraggingRef.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * width;
     const y = ((e.clientY - rect.top) / rect.height) * height;
-
-    // Handle drag panning
-    if (isDraggingRef.current) {
-      // 돌린 화면에서 끈 방향을 북쪽이 위인 화면 기준으로 되돌린다
-      const { dx, dy } = screenDeltaToBase(
-        e.clientX - dragStartRef.current.x,
-        e.clientY - dragStartRef.current.y,
-        projector.view
-      );
-
-      // 방위 투영은 화면 1px 이 실제 하늘 각도이므로 적경 이동량을 cos δ 로 나눈다
-      const raDelta = projector.cylindrical
-        ? (dx / rect.width) * fovSpan
-        : ((dx / rect.width) * width * projector.degPerPx) / Math.max(0.05, Math.cos((viewCenterDec * Math.PI) / 180));
-      const decDelta = projector.cylindrical ? (dy / rect.height) * decSpan : (dy / rect.height) * height * projector.degPerPx;
-
-      const baseDec = chartMode === 'all_sky' ? 0 : centerDec;
-      const minDecOffset = -89.9 - baseDec;
-      const maxDecOffset = 89.9 - baseDec;
-      const nextDec = Math.max(
-        minDecOffset,
-        Math.min(maxDecOffset, dragStartRef.current.initDec + decDelta)
-      );
-
-      setPanOffset({
-        raDeg: dragStartRef.current.initRa + raDelta,
-        decDeg: nextDec,
-      });
-      return;
-    }
 
     // Coordinate readout (투영의 역변환)
     const sky = projector.unproject(x, y);
@@ -387,17 +435,62 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   };
 
   const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect();
     isDraggingRef.current = true;
     dragStartRef.current = {
       x: e.clientX,
       y: e.clientY,
       initRa: panOffset.raDeg,
       initDec: panOffset.decDeg,
+      initCenterDec: viewCenterDec,
+      rectW: rect.width,
+      rectH: rect.height,
     };
+
+    const onWinMove = (ev: MouseEvent) => {
+      if (!isDraggingRef.current) return;
+      pendingDragPosRef.current = { clientX: ev.clientX, clientY: ev.clientY };
+      if (dragRafRef.current === null) {
+        dragRafRef.current = requestAnimationFrame(() => {
+          dragRafRef.current = null;
+          const pos = pendingDragPosRef.current;
+          if (pos && isDraggingRef.current) applyDragAt(pos.clientX, pos.clientY);
+        });
+      }
+    };
+
+    const cleanup = () => {
+      window.removeEventListener('mousemove', onWinMove);
+      window.removeEventListener('mouseup', onWinUp);
+      window.removeEventListener('blur', onWinUp);
+      if (dragRafRef.current !== null) {
+        cancelAnimationFrame(dragRafRef.current);
+        dragRafRef.current = null;
+      }
+      pendingDragPosRef.current = null;
+      stopWindowDragRef.current = null;
+    };
+
+    const onWinUp = () => {
+      if (pendingDragPosRef.current && isDraggingRef.current) {
+        applyDragAt(pendingDragPosRef.current.clientX, pendingDragPosRef.current.clientY);
+      }
+      isDraggingRef.current = false;
+      cleanup();
+    };
+
+    stopWindowDragRef.current?.();
+    stopWindowDragRef.current = cleanup;
+    window.addEventListener('mousemove', onWinMove);
+    window.addEventListener('mouseup', onWinUp);
+    window.addEventListener('blur', onWinUp);
   };
 
   const handleMouseUp = () => {
     isDraggingRef.current = false;
+    stopWindowDragRef.current?.();
   };
 
   // Reset to Photo FOV location
@@ -448,7 +541,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     OFF;
 
   // 사진 화각 윤곽: 모서리 사이를 잘게 나눠 투영 (방위 투영에서는 변이 휘어 보일 수 있음)
-  const fovPolygonXY = (() => {
+  const fovPolygonXY = useMemo(() => {
     const pts: { x: number; y: number }[] = [];
     for (let i = 0; i < fovCorners.length; i++) {
       const a = fovCorners[i];
@@ -458,24 +551,32 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
       if (dRa < -180) dRa += 360;
       for (let k = 0; k < 12; k++) {
         const t = k / 12;
-        const q = proj(a.ra + dRa * t, a.dec + (b.dec - a.dec) * t);
+        const q = projector.project(a.ra + dRa * t, a.dec + (b.dec - a.dec) * t);
         if (q) pts.push(q);
       }
     }
     return pts;
-  })();
+  }, [fovCorners, projector]);
   const fovPolygonPoints = fovPolygonXY.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ');
 
   // ─── 하이브리드 실사 배경 ─────────────────────────────────────────────────
   // 성도와 똑같은 투영식(raToX/decToY 의 역)으로 화소마다 하늘 좌표를 구해 HiPS 서베이 화소를 가져온다.
   // 그래서 별·별자리선·사진 화각 상자가 실사 배경과 정확히 겹친다.
   const hipsStoreRef = useRef<HipsTileStore | null>(null);
-  if (!hipsStoreRef.current) hipsStoreRef.current = new HipsTileStore(80);
-  const [skyUrl, setSkyUrl] = useState<string | null>(null);
-  const [skyStatus, setSkyStatus] = useState<{ loading: boolean; error: string | null; order: number }>({
+  if (!hipsStoreRef.current) hipsStoreRef.current = new HipsTileStore(200);
+  const lastSkyViewRef = useRef<{
+    survey: HipsSurveyId;
+    projector: typeof projector;
+    skyOpacity: number;
+    theme: ChartTheme;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [skyStatus, setSkyStatus] = useState<{ loading: boolean; error: string | null; order: number; hasSky: boolean }>({
     loading: false,
     error: null,
     order: 0,
+    hasSky: false,
   });
   const [tileTick, setTileTick] = useState(0);
   useEffect(() => hipsStoreRef.current!.subscribe(() => setTileTick((t) => t + 1)), []);
@@ -555,107 +656,290 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   const themeBg: [number, number, number] =
     theme === 'true_black' ? [0, 0, 0] : theme === 'blueprint' ? [8, 26, 48] : [6, 10, 23];
 
-  useEffect(() => {
-    if (!showHybridSky) {
-      setSkyUrl(null);
+  // ─── 직접 캔버스 렌더링 (비동기 toBlob 제거 → 드래그 중 즉시 60fps 추적) ───
+  const latestSkyRef = useRef({
+    showHybridSky,
+    hipsSurvey,
+    projector,
+    skyOpacity,
+    themeBg,
+    width,
+    height,
+  });
+  latestSkyRef.current = { showHybridSky, hipsSurvey, projector, skyOpacity, themeBg, width, height };
+  const pendingSkyRafRef = useRef<number | null>(null);
+  const skySettleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const drawSkyCanvas = useCallback((scale: number) => {
+    const canvas = skyCanvasRef.current;
+    const s = latestSkyRef.current;
+    if (!canvas) return;
+    if (!s.showHybridSky) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
     const store = hipsStoreRef.current!;
-    let cancelled = false;
-    const draw = (scale: number) => {
-      if (cancelled) return;
-      const outW = Math.round(width * scale);
-      const outH = Math.round(height * scale);
-      const res = renderHybridSky({
-        store,
-        survey: hipsSurvey,
-        outW,
-        outH,
-        // 성도와 같은 투영의 역변환 → 실사 배경이 별·선과 정확히 겹친다
-        toSky: (px, py) => projector.unproject(px / scale, py / scale),
-        degPerPx: projector.degPerPx / scale,
-        opacity: skyOpacity,
-        bg: themeBg,
-        // 사진은 따로 그린다 (아래 photoUrl) — 누르는 동안 숨기기를 바로 하려고
-        photo: null,
-      });
-      const c = document.createElement('canvas');
-      c.width = outW;
-      c.height = outH;
-      c.getContext('2d')!.putImageData(res.image, 0, 0);
-      c.toBlob(
-        (blob) => {
-          if (cancelled || !blob) return;
-          const url = URL.createObjectURL(blob);
-          setSkyUrl((old) => {
-            if (old) URL.revokeObjectURL(old);
-            return url;
-          });
-        },
-        'image/jpeg',
-        0.9
-      );
-      setSkyStatus({
-        loading: !res.hasSky || res.pendingFraction > 0.002,
-        error: store.allskyFailed(hipsSurvey) ? store.lastError ?? '실사 배경을 불러오지 못했습니다.' : null,
-        order: res.usedOrder,
-      });
-    };
-    // 먼저 절반 해상도로 바로 그리고(끌어 옮길 때 부드럽게), 멈추면 고해상도로 다시
-    const raf = requestAnimationFrame(() => draw(0.5));
-    const full = setTimeout(() => draw(Math.min(2, window.devicePixelRatio || 1)), 160);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(raf);
-      clearTimeout(full);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showHybridSky, hipsSurvey, projector, skyOpacity, theme, tileTick]);
+    const outW = Math.max(1, Math.round(s.width * scale));
+    const outH = Math.max(1, Math.round(s.height * scale));
+    const res = renderHybridSky({
+      store,
+      survey: s.hipsSurvey,
+      outW,
+      outH,
+      toSky: (px, py) => s.projector.unproject(px / scale, py / scale),
+      degPerPx: s.projector.degPerPx / scale,
+      opacity: s.skyOpacity,
+      bg: s.themeBg,
+      photo: null,
+      fast: scale < 0.9,
+    });
+    if (canvas.width !== outW || canvas.height !== outH) {
+      canvas.width = outW;
+      canvas.height = outH;
+    }
+    canvas.getContext('2d')!.putImageData(res.image, 0, 0);
+    const nextLoading = !res.hasSky || res.pendingFraction > 0.002;
+    const nextError = store.allskyFailed(s.hipsSurvey) ? store.lastError ?? '실사 배경을 불러오지 못했습니다.' : null;
+    setSkyStatus((prev) =>
+      prev.loading === nextLoading && prev.error === nextError && prev.order === res.usedOrder && prev.hasSky === res.hasSky
+        ? prev
+        : { loading: nextLoading, error: nextError, order: res.usedOrder, hasSky: res.hasSky }
+    );
+  }, []);
 
-  // 내 사진 층 (투명 배경 PNG) — 사진 화각 둘레만 계산
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!showHybridSky || !photoLayer || fovPolygonXY.length < 3) {
-      setPhotoUrl((old) => (old && URL.revokeObjectURL(old), null));
+    if (!showHybridSky) {
+      if (skySettleTimerRef.current) {
+        clearTimeout(skySettleTimerRef.current);
+        skySettleTimerRef.current = null;
+      }
+      const canvas = skyCanvasRef.current;
+      if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
-    let cancelled = false;
-    const draw = (scale: number) => {
-      if (cancelled) return;
-      const outW = Math.round(width * scale);
-      const outH = Math.round(height * scale);
-      const xs = fovPolygonXY.map((q) => q.x * scale);
-      const ys = fovPolygonXY.map((q) => q.y * scale);
-      const img = renderPhotoLayer({
-        outW,
-        outH,
-        toSky: (px, py) => projector.unproject(px / scale, py / scale),
-        photo: photoLayer,
-        bbox: { x0: Math.min(...xs) - 2, y0: Math.min(...ys) - 2, x1: Math.max(...xs) + 2, y1: Math.max(...ys) + 2 },
-      });
-      const c = document.createElement('canvas');
-      c.width = outW;
-      c.height = outH;
-      c.getContext('2d')!.putImageData(img, 0, 0);
-      c.toBlob((blob) => {
-        if (cancelled || !blob) return;
-        const url = URL.createObjectURL(blob);
-        setPhotoUrl((old) => {
-          if (old) URL.revokeObjectURL(old);
-          return url;
+    const fullScale = Math.min(1.5, window.devicePixelRatio || 1);
+    const prev = lastSkyViewRef.current;
+    const isTileOnlyUpdate =
+      prev !== null &&
+      prev.survey === hipsSurvey &&
+      prev.projector === projector &&
+      prev.skyOpacity === skyOpacity &&
+      prev.theme === theme &&
+      prev.width === width &&
+      prev.height === height;
+    lastSkyViewRef.current = { survey: hipsSurvey, projector, skyOpacity, theme, width, height };
+
+    if (isTileOnlyUpdate) {
+      if (!isDraggingRef.current && pendingSkyRafRef.current === null) {
+        pendingSkyRafRef.current = requestAnimationFrame(() => {
+          pendingSkyRafRef.current = null;
+          drawSkyCanvas(fullScale);
         });
-      }, 'image/png');
+      }
+      return;
+    }
+
+    // 드래그·이동 중에는 이미 예약된 rAF 를 취소하지 않고 그대로 그려 매 프레임 즉각 따라오게 함
+    if (pendingSkyRafRef.current === null) {
+      pendingSkyRafRef.current = requestAnimationFrame(() => {
+        pendingSkyRafRef.current = null;
+        drawSkyCanvas(isDraggingRef.current ? 0.38 : 0.48);
+      });
+    }
+    if (skySettleTimerRef.current) clearTimeout(skySettleTimerRef.current);
+    skySettleTimerRef.current = setTimeout(() => {
+      skySettleTimerRef.current = null;
+      drawSkyCanvas(fullScale);
+    }, 120);
+  }, [showHybridSky, hipsSurvey, projector, skyOpacity, theme, width, height, tileTick, drawSkyCanvas]);
+
+  useEffect(
+    () => () => {
+      if (pendingSkyRafRef.current !== null) cancelAnimationFrame(pendingSkyRafRef.current);
+      if (skySettleTimerRef.current) clearTimeout(skySettleTimerRef.current);
+    },
+    []
+  );
+
+  // ─── 배경 별 성도 캔버스 (실제 HYG + Tycho-2 3,764개 + 확대 시 전천 인덱스 심우주 별) ───
+  useLayoutEffect(() => {
+    const canvas = starsCanvasRef.current;
+    if (!canvas) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.max(1, Math.round(width * dpr));
+    const ch = Math.max(1, Math.round(height * dpr));
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, cw, ch);
+    if (!showStars) return;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    const fov = projector.view.projection === 'equirectangular' ? fovSpan : Math.min(maxFovDeg(projection), fovSpan);
+    const maxMag = fov > 180 ? 6.2 : fov > 90 ? 6.7 : 14.0;
+    const sizeBoost = fov > 140 ? 0.92 : fov > 60 ? 1.05 : 1.18;
+
+    const drawStarDot = (
+      sx: number,
+      sy: number,
+      mag: number,
+      rCol: number,
+      gCol: number,
+      bCol: number,
+      isDeepField = false
+    ) => {
+      if (sx < -6 || sx > width + 6 || sy < -6 || sy > height + 6) return;
+      // 등급에 따른 자연스러운 점 크기·밝기
+      const magNorm = Math.max(0, 7.2 - mag);
+      const radius = isDeepField
+        ? Math.max(0.6, Math.min(1.35, (10.5 - mag) * 0.22))
+        : Math.max(0.75, Math.min(3.4, (0.55 + magNorm * 0.34) * sizeBoost));
+      const alpha = isDeepField
+        ? Math.max(0.32, Math.min(0.82, 0.3 + (10.5 - mag) * 0.12))
+        : Math.max(0.45, Math.min(1, 0.42 + magNorm * 0.11));
+
+      // 밝은 별(3.8등급 이하)은 부드러운 별빛 후광 추가
+      if (!isDeepField && mag < 3.8) {
+        const haloR = radius * (mag < 1.8 ? 3.2 : 2.3);
+        ctx.fillStyle = `rgba(${rCol},${gCol},${bCol},${(alpha * (mag < 1.8 ? 0.24 : 0.16)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, haloR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = `rgba(${rCol},${gCol},${bCol},${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 아주 밝은 별 중심 하이라이트
+      if (!isDeepField && mag < 3.0) {
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(0.95, alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, radius * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
     };
-    const raf = requestAnimationFrame(() => draw(0.5));
-    const full = setTimeout(() => draw(Math.min(2, window.devicePixelRatio || 1)), 160);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(raf);
-      clearTimeout(full);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showHybridSky, photoLayer, projector]);
-  useEffect(() => () => setPhotoUrl((old) => (old && URL.revokeObjectURL(old), null)), []);
+
+    for (let i = 0; i < catalogStars.length; i++) {
+      const st = catalogStars[i];
+      if (st.mag > maxMag) break;
+      const p = projector.project(st.ra, st.dec);
+      if (!p) continue;
+      drawStarDot(p.x, p.y, st.mag, st.r, st.g, st.b, false);
+    }
+
+    // 확대 구간(≤ 55°)에서 전천 인덱스가 이미 메모리에 있으면 6.3~10.5등급 심우주 배경 별도 추가로 표시
+    if (fov <= 55) {
+      const allSkyIdx = getLoadedAllSkyIndex();
+      if (allSkyIdx) {
+        const coneRadius = Math.min(35, fov * 0.85);
+        const ids = queryAllSkyCone(allSkyIdx, viewCenterRa, viewCenterDec, coneRadius);
+        const limit = Math.min(ids.length, fov <= 15 ? 2400 : 1400);
+        for (let k = 0; k < limit; k++) {
+          const idx = ids[k];
+          const m = allSkyIdx.mag[idx];
+          if (m < 6.0 || m > 10.6) continue;
+          const p = projector.project(allSkyIdx.ra[idx], allSkyIdx.dec[idx]);
+          if (!p) continue;
+          drawStarDot(p.x, p.y, m, 224, 236, 255, true);
+        }
+      }
+    }
+
+    // 내 사진이 겹쳐진 영역에서는 별 마커를 깨끗이 지워 사진 가림 방지
+    if (photoMaskOn && fovPolygonXY.length >= 3) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.moveTo(fovPolygonXY[0].x, fovPolygonXY[0].y);
+      for (let i = 1; i < fovPolygonXY.length; i++) {
+        ctx.lineTo(fovPolygonXY[i].x, fovPolygonXY[i].y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }, [catalogStars, showStars, projector, width, height, fovSpan, projection, viewCenterRa, viewCenterDec, photoMaskOn, fovPolygonXY]);
+
+  // ─── 내 사진 층 (직접 캔버스 렌더링, 비동기 toBlob 제거) ───
+  const latestPhotoRef = useRef({
+    showHybridSky,
+    photoLayer,
+    peekChart,
+    projector,
+    fovPolygonXY,
+    width,
+    height,
+  });
+  latestPhotoRef.current = { showHybridSky, photoLayer, peekChart, projector, fovPolygonXY, width, height };
+  const pendingPhotoRafRef = useRef<number | null>(null);
+  const photoSettleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const drawPhotoCanvas = useCallback((scale: number) => {
+    const canvas = photoCanvasRef.current;
+    const p = latestPhotoRef.current;
+    if (!canvas) return;
+    if (!p.showHybridSky || !p.photoLayer || p.peekChart || p.fovPolygonXY.length < 3) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    const outW = Math.max(1, Math.round(p.width * scale));
+    const outH = Math.max(1, Math.round(p.height * scale));
+    const xs = p.fovPolygonXY.map((q) => q.x * scale);
+    const ys = p.fovPolygonXY.map((q) => q.y * scale);
+    const img = renderPhotoLayer({
+      outW,
+      outH,
+      toSky: (px, py) => p.projector.unproject(px / scale, py / scale),
+      photo: p.photoLayer,
+      bbox: { x0: Math.min(...xs) - 2, y0: Math.min(...ys) - 2, x1: Math.max(...xs) + 2, y1: Math.max(...ys) + 2 },
+    });
+    if (canvas.width !== outW || canvas.height !== outH) {
+      canvas.width = outW;
+      canvas.height = outH;
+    }
+    canvas.getContext('2d')!.putImageData(img, 0, 0);
+  }, []);
+
+  useEffect(() => {
+    if (!showHybridSky || !photoLayer || peekChart || fovPolygonXY.length < 3) {
+      if (photoSettleTimerRef.current) {
+        clearTimeout(photoSettleTimerRef.current);
+        photoSettleTimerRef.current = null;
+      }
+      const canvas = photoCanvasRef.current;
+      if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    const fullScale = Math.min(1.5, window.devicePixelRatio || 1);
+    if (pendingPhotoRafRef.current === null) {
+      pendingPhotoRafRef.current = requestAnimationFrame(() => {
+        pendingPhotoRafRef.current = null;
+        drawPhotoCanvas(isDraggingRef.current ? 0.45 : 0.55);
+      });
+    }
+    if (photoSettleTimerRef.current) clearTimeout(photoSettleTimerRef.current);
+    photoSettleTimerRef.current = setTimeout(() => {
+      photoSettleTimerRef.current = null;
+      drawPhotoCanvas(fullScale);
+    }, 130);
+  }, [showHybridSky, photoLayer, peekChart, projector, width, height, drawPhotoCanvas]);
+
+  useEffect(
+    () => () => {
+      if (pendingPhotoRafRef.current !== null) cancelAnimationFrame(pendingPhotoRafRef.current);
+      if (photoSettleTimerRef.current) clearTimeout(photoSettleTimerRef.current);
+    },
+    []
+  );
 
   const toggleAlignToPhotoRef = useRef(toggleAlignToPhoto);
   toggleAlignToPhotoRef.current = toggleAlignToPhoto;
@@ -681,8 +965,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
       window.removeEventListener('blur', blur);
     };
   }, []);
-
-  useEffect(() => () => setSkyUrl((old) => (old && URL.revokeObjectURL(old), null)), []);
 
   // 좌표 격자: 화면에 보이는 하늘 범위를 역투영으로 잰 뒤 간격을 정하고, 선을 투영해 곡선으로 그린다
   const gridSteps = useMemo(() => {
@@ -754,13 +1036,24 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   useEffect(() => {
     const el = chartAreaRef.current;
     if (!el) return;
+    const syncSize = () => {
+      const w = Math.max(320, Math.round(el.clientWidth));
+      const h = Math.max(240, Math.round(el.clientHeight));
+      setChartSize((prev) => (Math.abs(prev.width - w) < 2 && Math.abs(prev.height - h) < 2 ? prev : { width: w, height: h }));
+    };
+    syncSize();
+    const ro = new ResizeObserver(syncSize);
+    ro.observe(el);
     // React 의 onWheel 은 passive 라 페이지 스크롤을 막지 못하므로 직접 등록
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       zoomBy(e.deltaY < 0 ? 1.25 : 1 / 1.25);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('wheel', onWheel);
+    };
   }, [zoomBy]);
   const shownFovDeg = projector.view.projection === 'equirectangular' ? fovSpan : Math.min(maxFovDeg(projection), fovSpan);
   const fmtFov = (d: number) => (d >= 10 ? `${d.toFixed(0)}°` : d >= 1 ? `${d.toFixed(1)}°` : `${(d * 60).toFixed(0)}′`);
@@ -967,24 +1260,23 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     <div
       ref={containerRef}
       className={`rounded-2xl border transition-all duration-300 flex flex-col shadow-2xl ${
-        isFullscreen ? 'fixed inset-0 z-50 bg-slate-950 p-6 rounded-none' : 'bg-slate-900 border-slate-800 p-5'
+        isFullscreen
+          ? 'fixed inset-0 z-50 bg-slate-950 p-4 rounded-none'
+          : 'bg-slate-900 border-slate-800 p-3 flex-1 min-h-0 h-full'
       }`}
     >
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3 pb-3 border-b border-slate-800">
-        <div>
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800">
+        <div className="min-w-0">
           <div className="flex items-center space-x-2">
-            <Globe className="w-5 h-5 text-sky-400 animate-pulse" />
-            <h3 className="text-base font-bold text-white tracking-tight flex items-center space-x-2">
+            <Globe className="w-4 h-4 text-sky-400 animate-pulse shrink-0" />
+            <h3 className="text-sm sm:text-base font-bold text-white tracking-tight flex items-center space-x-2 truncate">
               <span>실시간 전천 성도 (Celestial Star Chart)</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-800 font-medium">
-                고선명 별자리 & 딥스카이 성도
+              <span className="hidden xl:inline text-[11px] px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-800 font-medium">
+                고선명 별자리 &amp; 딥스카이 성도
               </span>
             </h3>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            별자리 선·라벨 개별 표시/숨김 및 메시에·NGC·IC 딥스카이 천체(DSO) 시인성 제어 지원
-          </p>
         </div>
 
         {/* View Mode Controls & Quick Toggles */}
@@ -1446,7 +1738,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                   )}
 
                   <label className="flex items-center justify-between text-slate-300 cursor-pointer">
-                    <span>주요 밝은 별 (Bright Stars) 표시</span>
+                    <span>배경 별 및 주요 밝은 별 표시</span>
                     <input
                       type="checkbox"
                       checked={showStars}
@@ -1740,7 +2032,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
       )}
 
       {/* Interactive Status Banner with Matched Constellation Quick Visibility Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 mb-2 text-xs text-slate-400">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-1 mb-1.5 text-xs text-slate-400">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center space-x-1.5 text-sky-400 font-semibold">
             <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
@@ -1800,18 +2092,41 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         </div>
       </div>
 
-      {/* Star Chart SVG Canvas */}
-      <div ref={chartAreaRef} className="relative bg-slate-950 rounded-2xl border border-slate-800/90 overflow-hidden shadow-2xl flex-1 flex flex-col min-h-[380px] lg:min-h-[460px]">
+      {/* Star Chart Canvas + SVG Stack */}
+      <div
+        ref={chartAreaRef}
+        className={`relative rounded-2xl border border-slate-800/90 overflow-hidden shadow-2xl flex-1 min-h-0 flex flex-col ${
+          theme === 'true_black'
+            ? 'bg-[radial-gradient(circle_at_50%_50%,#050505_0%,#000000_100%)]'
+            : theme === 'blueprint'
+            ? 'bg-[radial-gradient(circle_at_50%_50%,#082f49_0%,#0c1d37_60%,#030712_100%)]'
+            : 'bg-[radial-gradient(circle_at_50%_50%,#0b1329_0%,#060a17_60%,#02040a_100%)]'
+        }`}
+      >
+        {/* 1. 하이브리드 실사 배경 (HiPS) 캔버스 */}
+        <canvas
+          ref={skyCanvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        />
+        {/* 2. 전천 카탈로그 배경 별 캔버스 (HYG + Tycho-2 + 심우주 인덱스) */}
+        <canvas
+          ref={starsCanvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        />
+        {/* 3. 내 사진 오버레이 캔버스 */}
+        <canvas
+          ref={photoCanvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        />
+        {/* 4. 인터랙티브 성도 SVG (좌표 격자·별자리 선·DSO·밝은 별 라벨·화각 박스) */}
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className={`w-full flex-1 select-none block cursor-grab active:cursor-grabbing ${
-            isFullscreen ? 'h-full' : 'h-[380px] lg:h-[460px]'
-          }`}
+          preserveAspectRatio="none"
+          className="relative w-full h-full select-none block cursor-grab active:cursor-grabbing"
           onMouseMove={handleMouseMove}
           onMouseDown={handleMouseDown}
           onMouseUp={handleMouseUp}
           onMouseLeave={() => {
-            isDraggingRef.current = false;
             setHoveredCoords(null);
             setHoveredConstellation(null);
             setHoveredStar(null);
@@ -1886,32 +2201,10 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
             </linearGradient>
           </defs>
 
-          {/* Background Canvas */}
-          <rect
-            width={width}
-            height={height}
-            fill={
-              theme === 'true_black'
-                ? 'url(#sky-gradient-black)'
-                : theme === 'blueprint'
-                ? 'url(#sky-gradient-blueprint)'
-                : 'url(#sky-gradient-navy)'
-            }
-          />
-
-          {/* 하이브리드 실사 배경 (HiPS) — 성도와 같은 좌표계로 다시 투영한 이미지 */}
-          {showHybridSky && skyUrl && (
-            <image href={skyUrl} x={0} y={0} width={width} height={height} preserveAspectRatio="none" pointerEvents="none" />
-          )}
-          {/* 내 사진 (누르는 동안 숨기기 버튼을 누르면 감춤) */}
-          {showHybridSky && photoUrl && !peekChart && (
-            <image href={photoUrl} x={0} y={0} width={width} height={height} preserveAspectRatio="none" pointerEvents="none" />
-          )}
-
           {/* 이 아래 성도 표시는 사진 영역에서 가려짐 */}
           <g mask={photoMaskOn ? 'url(#photo-clear-mask)' : undefined}>
           {/* Milky Way Band (실사 배경을 켜면 실제 은하수가 보이므로 그리지 않음) */}
-          {showMilkyWay && !(showHybridSky && skyUrl) && (
+          {showMilkyWay && !(showHybridSky && skyStatus.hasSky) && (
             <g className="milky-way-band" pointerEvents="none">
               <path
                 d={milkyWayPath}
@@ -2424,7 +2717,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
             data-tip="누르는 동안 사진 숨기기 (H 키)"
             data-tip-up=""
             aria-pressed={peekChart}
-            className={`absolute right-16 bottom-3 select-none touch-none px-2.5 py-2 rounded-xl border text-xs font-bold shadow-lg flex items-center gap-1 transition-colors ${
+            className={`absolute z-20 right-16 bottom-3 select-none touch-none px-2.5 py-2 rounded-xl border text-xs font-bold shadow-lg flex items-center gap-1 transition-colors cursor-pointer ${
               peekChart
                 ? 'bg-amber-500 text-slate-950 border-amber-300'
                 : 'bg-slate-900/90 text-slate-100 border-slate-600 hover:bg-slate-700'
@@ -2443,7 +2736,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
           aria-label="사진이 바르게 보이도록 성도 돌리기"
           data-tip={alignToPhoto ? '북쪽이 위로 되돌리기 (R 키)' : '사진이 바르게 보이도록 성도 돌리기 (R 키)'}
           data-tip-up=""
-          className={`absolute right-16 bottom-14 select-none px-2.5 py-2 rounded-xl border text-xs font-bold shadow-lg flex items-center gap-1 transition-colors ${
+          className={`absolute z-20 right-16 bottom-14 select-none px-2.5 py-2 rounded-xl border text-xs font-bold shadow-lg flex items-center gap-1 transition-colors cursor-pointer ${
             alignToPhoto
               ? 'bg-sky-500 text-slate-950 border-sky-300'
               : 'bg-slate-900/90 text-slate-100 border-slate-600 hover:bg-slate-700'
@@ -2454,7 +2747,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         </button>
 
         {/* 화각 확대·축소 버튼 (성도 위) */}
-        <div className="absolute right-3 bottom-3 flex flex-col items-center gap-1 select-none">
+        <div className="absolute z-20 right-3 bottom-3 flex flex-col items-center gap-1 select-none">
           <button
             type="button"
             onClick={() => zoomBy(1.5)}
@@ -2618,42 +2911,63 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         </div>
       </div>
 
-      {/* Matched Constellations Information Cards with Individual Line/Label Visibility Toggles */}
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-        {data.matchedConstellations.map((constellation, idx) => {
-          const lineVisible = isConstellationLineVisible(constellation.code);
-          const labelVisible = isConstellationLabelVisible(constellation.code);
-          const anyVisible = lineVisible || labelVisible;
-          const constellationDsos = DEEP_SKY_OBJECTS.filter((d) => d.constellation === constellation.code);
+      {/* Matched Constellations Compact Single-Row Strip */}
+      {data.matchedConstellations.length > 0 && (
+        <div className="shrink-0 mt-2 flex items-stretch gap-2 overflow-x-auto scrollbar-none">
+          {data.matchedConstellations.map((constellation, idx) => {
+            const lineVisible = isConstellationLineVisible(constellation.code);
+            const labelVisible = isConstellationLabelVisible(constellation.code);
+            const anyVisible = lineVisible || labelVisible;
+            const constellationDsos = DEEP_SKY_OBJECTS.filter((d) => d.constellation === constellation.code);
 
-          return (
-            <div
-              key={`card-${constellation.code}-${idx}`}
-              onClick={() => {
-                setSelectedConstCode(constellation.code);
-                onSelectConstellation?.(constellation.code);
-              }}
-              className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                constellation.isPrimary
-                  ? 'bg-slate-900 border-sky-400/60 hover:border-sky-300'
-                  : 'bg-slate-800/40 border-slate-800 hover:border-slate-700 hover:bg-slate-800/70'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`text-xs uppercase font-bold tracking-wider ${
-                    constellation.isPrimary ? 'text-sky-300' : 'text-slate-400'
-                  }`}
-                >
-                  {constellation.isPrimary ? '🎯 주요 매칭 별자리' : '경계 인접 별자리'}
-                </span>
-                <div className="flex items-center space-x-1">
-                  {/* Individual Line Toggle on Card */}
+            return (
+              <div
+                key={`card-${constellation.code}-${idx}`}
+                onClick={() => {
+                  setSelectedConstCode(constellation.code);
+                  onSelectConstellation?.(constellation.code);
+                }}
+                className={`shrink-0 flex items-center justify-between gap-3 px-3 py-1.5 rounded-xl border transition-all cursor-pointer min-w-[270px] flex-1 ${
+                  constellation.isPrimary
+                    ? 'bg-slate-950/90 border-sky-400/60 hover:border-sky-300'
+                    : 'bg-slate-800/40 border-slate-800 hover:border-slate-700 hover:bg-slate-800/70'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                        constellation.isPrimary ? 'text-sky-300' : 'text-slate-400'
+                      }`}
+                    >
+                      {constellation.isPrimary ? '🎯 주요' : '인접'}
+                    </span>
+                    <h4 className="text-xs font-bold text-white truncate">
+                      {constellation.nameKo}
+                    </h4>
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-slate-800 text-sky-300 border border-slate-700 shrink-0">
+                      {constellation.code}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5 truncate">
+                    <span className="truncate">
+                      주성: <strong className="text-amber-300 font-semibold">{constellation.brightestStar}</strong>
+                    </span>
+                    {constellationDsos.length > 0 && (
+                      <span className="truncate text-emerald-300 hidden md:inline">
+                        DSO: {constellationDsos.slice(0, 2).map((d) => d.catalogId).join(', ')}
+                      </span>
+                    )}
+                    <span className="text-sky-300 font-mono font-bold shrink-0">{constellation.starsCountInField} pts</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-1 shrink-0">
                   <button
                     type="button"
                     onClick={(e) => toggleSingleConstellationLine(constellation.code, e)}
                     title={`${constellation.nameKo} 별자리 선 ${lineVisible ? '숨기기' : '표시'}`}
-                    className={`text-[10px] px-1.5 py-0.5 rounded font-semibold border transition-colors ${
+                    className={`text-[10px] px-1.5 py-0.5 rounded font-semibold border transition-colors cursor-pointer ${
                       lineVisible
                         ? 'bg-sky-950 text-sky-300 border-sky-700/80 hover:bg-sky-900'
                         : 'bg-slate-900 text-slate-500 border-slate-800 hover:text-slate-300'
@@ -2661,12 +2975,11 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                   >
                     선 {lineVisible ? 'ON' : 'OFF'}
                   </button>
-                  {/* Individual Label Toggle on Card */}
                   <button
                     type="button"
                     onClick={(e) => toggleSingleConstellationLabel(constellation.code, e)}
                     title={`${constellation.nameKo} 별자리 라벨 ${labelVisible ? '숨기기' : '표시'}`}
-                    className={`text-[10px] px-1.5 py-0.5 rounded font-semibold border transition-colors ${
+                    className={`text-[10px] px-1.5 py-0.5 rounded font-semibold border transition-colors cursor-pointer ${
                       labelVisible
                         ? 'bg-indigo-950 text-indigo-300 border-indigo-700/80 hover:bg-indigo-900'
                         : 'bg-slate-900 text-slate-500 border-slate-800 hover:text-slate-300'
@@ -2674,7 +2987,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                   >
                     라벨 {labelVisible ? 'ON' : 'OFF'}
                   </button>
-                  {/* Both Toggle Button */}
                   <button
                     type="button"
                     onClick={(e) => {
@@ -2682,49 +2994,20 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                       toggleSingleConstellation(constellation.code);
                     }}
                     title={`${constellation.nameKo} 전체 ${anyVisible ? '숨기기 (DSO 시야 확보)' : '표시'}`}
-                    className={`p-1 rounded border transition-colors ${
+                    className={`p-1 rounded border transition-colors cursor-pointer ${
                       anyVisible
                         ? 'bg-slate-800 text-sky-300 border-slate-700 hover:bg-slate-700'
                         : 'bg-slate-950 text-slate-500 border-slate-800 hover:text-slate-300'
                     }`}
                   >
-                    {anyVisible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    {anyVisible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
                   </button>
                 </div>
               </div>
-
-              <div className="flex items-center justify-between mt-1.5">
-                <h4 className="text-base font-bold text-white flex items-center space-x-1.5">
-                  <span>{constellation.nameKo}</span>
-                  <span className="text-xs text-slate-400 font-normal">({constellation.nameEn})</span>
-                </h4>
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-700">
-                  {constellation.code}
-                </span>
-              </div>
-
-              <div className="mt-2.5 text-xs text-slate-300 space-y-1.5">
-                <p className="flex justify-between">
-                  <span className="text-slate-400">대표 밝은 별:</span>
-                  <span className="font-semibold text-amber-300">{constellation.brightestStar}</span>
-                </p>
-                {constellationDsos.length > 0 && (
-                  <p className="flex justify-between items-center gap-2">
-                    <span className="text-slate-400 shrink-0">소속 딥스카이(DSO):</span>
-                    <span className="font-medium text-emerald-300 truncate">
-                      {constellationDsos.map((d) => `${d.catalogId}(${d.nameKo})`).join(', ')}
-                    </span>
-                  </p>
-                )}
-                <p className="flex justify-between">
-                  <span className="text-slate-400">화각 내 검출 점수:</span>
-                  <span className="text-sky-300 font-bold">{constellation.starsCountInField} pts</span>
-                </p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* CDS Aladin Lite Real-time Survey Inspector Modal */}
       <AladinSurveyModal

@@ -1,4 +1,3 @@
-import { catalogUrl } from '../utils/catalogStore';
 import React, { useState, useEffect } from 'react';
 import {
   Compass,
@@ -41,10 +40,6 @@ import {
   LocalLayerImageMap,
 } from '../utils/localStarChartLayers';
 import { extractStarsImage2XY } from '../utils/localPlateSolver';
-import {
-  downloadLiveDualIndexTileFromVizier,
-  getLocalDualIndexStats, onLocalIndexesLoaded,
-} from '../utils/dualIndexCatalog';
 
 interface AstroTelemetryPanelProps {
   data: SolvedAstroData;
@@ -67,13 +62,6 @@ export const AstroTelemetryPanel: React.FC<AstroTelemetryPanelProps> = ({
   const [liveNebulaTelemetry, setLiveNebulaTelemetry] = useState<NebulaPipelineTelemetry | null>(
     data.nebulaPipelineTelemetry || null
   );
-  const [isDownloadingTile, setIsDownloadingTile] = useState(false);
-  const [tileDownloadNotice, setTileDownloadNotice] = useState<string | null>(null);
-
-  // 내장 인덱스는 public/catalogs 에서 지연 로드 (솔빙할 때 받음) → 받아지면 다시 그리기만 하고, 여기서 먼저 받지는 않는다
-  const [, setIndexLoadTick] = React.useState(0);
-  React.useEffect(() => onLocalIndexesLoaded(() => setIndexLoadTick((t) => t + 1)), []);
-  const dualIndexStats = getLocalDualIndexStats();
 
   const isLocalJob = String(data.jobId).startsWith('local_');
   const cal = data.calibration;
@@ -436,293 +424,6 @@ export const AstroTelemetryPanel: React.FC<AstroTelemetryPanelProps> = ({
         )}
       </div>
 
-      {/* Dual-Index Architecture (Tycho-2 Wide-Field vs Gaia DR3 Deep-Sky) Telemetry Panel */}
-      <div className="bg-slate-900/80 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-xl bg-slate-800 border border-slate-700">
-              <Sparkles className="w-4 h-4 text-amber-300" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="text-sm font-bold text-white tracking-wide">
-                  듀얼 인덱스 대조 엔진 (Dual-Index Comparison Engine)
-                </h3>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-mono bg-sky-950 text-sky-300 border border-sky-800">
-                  {data.dualIndexTelemetry?.selectedCatalog === 'Gaia DR3'
-                    ? '딥스카이 모드 (< 2.0° FOV)'
-                    : '광각 모드 (≥ 2.0° FOV)'}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">
-                광각은 Tycho-2 밝은 별 · 딥스카이는 Gaia DR3 내장 필드로 검증 (astrometry.net verify.c 방식 log-odds, 채택 기준 ln 10⁹ ≈ 20.7)
-              </p>
-            </div>
-          </div>
-
-          {/* Action buttons: Download Local Index JSON files & CDS Tile */}
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={catalogUrl('index/tycho2_wide_index.json')}
-              download="tycho2_wide_index.json"
-              className="text-xs px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 flex items-center space-x-1.5 transition-colors cursor-pointer"
-              title="로컬 Tycho-2 광각 인덱스 파일(1,800개 전천 항성) JSON 다운로드"
-            >
-              <Download className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Tycho-2 인덱스 ({dualIndexStats.tycho2TotalStars}개)</span>
-            </a>
-
-            <a
-              href={catalogUrl('index/gaia_dr3_deepsky_index.json')}
-              download="gaia_dr3_deepsky_index.json"
-              className="text-xs px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 flex items-center space-x-1.5 transition-colors cursor-pointer"
-              title="로컬 Gaia DR3 딥스카이 인덱스 파일(1,010개 항성 / 35개 영역) JSON 다운로드"
-            >
-              <Download className="w-3.5 h-3.5 text-amber-400" />
-              <span>Gaia DR3 인덱스 ({dualIndexStats.gaiaTotalStars}개)</span>
-            </a>
-
-            {cal && (
-              <button
-                disabled={isDownloadingTile}
-                onClick={async () => {
-                  setIsDownloadingTile(true);
-                  setTileDownloadNotice(null);
-                  try {
-                    const res = await downloadLiveDualIndexTileFromVizier(
-                      cal.ra,
-                      cal.dec,
-                      Math.max(0.6, cal.radius),
-                      data.title || '현재 관측 화각',
-                      data.matchedConstellations?.[0]?.code || 'Sky'
-                    );
-                    setTileDownloadNotice(
-                      `현재 화각의 Gaia DR3 (${res.gaiaStars.length}개) 및 Tycho-2 (${res.tycho2Stars.length}개) 타일 다운로드 및 로컬 캐시 완료!`
-                    );
-                  } catch (e: any) {
-                    setTileDownloadNotice(`타일 다운로드 오류: ${e.message}`);
-                  } finally {
-                    setIsDownloadingTile(false);
-                    setTimeout(() => setTileDownloadNotice(null), 5000);
-                  }
-                }}
-                className="text-xs px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white flex items-center space-x-1.5 transition-colors cursor-pointer shadow-sm"
-                title="CDS VizieR에서 현재 천구 좌표의 Gaia DR3 및 Tycho-2 정밀 타일을 즉시 다운로드하여 로컬 브라우저에 저장"
-              >
-                <Compass className={`w-3.5 h-3.5 ${isDownloadingTile ? 'animate-spin' : ''}`} />
-                <span>{isDownloadingTile ? '타일 다운로드 중...' : '현 위치 타일 다운로드'}</span>
-              </button>
-            )}
-
-            {onOpenDualIndexModal && (
-              <button
-                onClick={onOpenDualIndexModal}
-                className="text-xs px-2.5 py-1.5 rounded-lg bg-sky-950/90 hover:bg-sky-900 text-sky-300 hover:text-white border border-sky-700/80 flex items-center space-x-1.5 transition-colors cursor-pointer shadow-sm"
-                title="듀얼 인덱스 상세 대조 관리자, 알고리즘 사양 및 통합 번들 다운로드 열기"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>듀얼 인덱스 상세 관리자</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {tileDownloadNotice && (
-          <div className="p-2.5 bg-emerald-950/60 border border-emerald-600/40 rounded-xl text-xs text-emerald-300 flex items-center space-x-2">
-            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{tileDownloadNotice}</span>
-          </div>
-        )}
-
-        {/* Comparison Grid: Tycho-2 vs Gaia DR3 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {/* Box 1: Tycho-2 Wide-Field Index */}
-          <div
-            className={`p-3.5 rounded-xl border transition-all ${
-              data.dualIndexTelemetry?.selectedCatalog === 'Tycho-2'
-                ? 'bg-indigo-950/40 border-indigo-500 shadow-md ring-1 ring-indigo-500/50'
-                : 'bg-slate-950/60 border-slate-800'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-indigo-400" />
-                <span className="text-xs font-bold text-white">Tycho-2 광각 인덱스 (밝은 별)</span>
-              </div>
-              {data.dualIndexTelemetry?.selectedCatalog === 'Tycho-2' && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500 text-white font-bold">
-                  선택 채택됨 (Wide-Field)
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-400 mb-2.5">
-              CDS VizieR <code className="text-indigo-300 font-mono">I/259/tyc2</code> 기반 · 위치 epoch J2000.0 · 광각 성야 및 별자리 대조
-            </p>
-            <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">일치 기준성</span>
-                <span className="font-mono font-bold text-indigo-300">
-                  {data.dualIndexTelemetry?.tycho2Inliers ?? '—'} 개
-                </span>
-              </div>
-              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">RMS 정합 오차</span>
-                <span className="font-mono font-bold text-indigo-300">
-                  {data.dualIndexTelemetry?.tycho2RmsPx ? `${data.dualIndexTelemetry.tycho2RmsPx}px` : 'N/A'}
-                </span>
-              </div>
-              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">로그-오즈 점수</span>
-                <span className="font-mono font-bold text-indigo-300">
-                  {data.dualIndexTelemetry?.tycho2LogOdds ?? '미평가'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Box 2: Gaia DR3 Deep-Sky Index */}
-          <div
-            className={`p-3.5 rounded-xl border transition-all ${
-              data.dualIndexTelemetry?.selectedCatalog === 'Gaia DR3'
-                ? 'bg-amber-950/40 border-amber-500 shadow-md ring-1 ring-amber-500/50'
-                : 'bg-slate-950/60 border-slate-800'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-                <span className="text-xs font-bold text-white">Gaia DR3 딥스카이 인덱스 (내장 필드)</span>
-              </div>
-              {data.dualIndexTelemetry?.selectedCatalog === 'Gaia DR3' && (
-                <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold">
-                  선택 채택됨 (Deep-Sky)
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-400 mb-2.5">
-              ESA / CDS VizieR <code className="text-amber-300 font-mono">I/355/gaiadr3</code> · 위치 epoch J2016.0 · 좁은 화각 망원 정합
-            </p>
-            <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">일치 기준성</span>
-                <span className="font-mono font-bold text-amber-300">
-                  {data.dualIndexTelemetry?.gaiaDr3Inliers ?? '—'} 개
-                </span>
-              </div>
-              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">RMS 정합 오차</span>
-                <span className="font-mono font-bold text-amber-300">
-                  {data.dualIndexTelemetry?.gaiaDr3RmsPx ? `${data.dualIndexTelemetry.gaiaDr3RmsPx}px` : 'N/A'}
-                </span>
-              </div>
-              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
-                <span className="text-[10px] text-slate-400 block">로그-오즈 점수</span>
-                <span className="font-mono font-bold text-amber-300">
-                  {data.dualIndexTelemetry?.gaiaDr3LogOdds ?? '미평가'}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 영상 품질 · 측광 (ASTAP 방식) */}
-      <ImageQualityPanel key={String(data.jobId)} data={data} />
-
-      {/* Web Star Chart Layers Section */}
-      {data.jobId && (
-        <div className="bg-slate-950/60 rounded-xl border border-slate-800 p-4 space-y-3">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-1.5">
-              <span className="text-slate-300 text-xs font-bold flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-sky-400" />
-                웹성도 레이어 (클릭하여 큰 이미지 보기):
-                {isLocalJob && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-950/90 text-sky-300 border border-sky-700/70 font-semibold">
-                    웹브라우저 직접 계산 기반 합성
-                  </span>
-                )}
-              </span>
-              <span className="text-[11px] text-slate-400">
-                {isLocalJob
-                  ? '웹브라우저에서 직접 계산된 TAN WCS 좌표 및 Simplexy 항성 검출 결과로 생성된 5종 성도 레이어입니다'
-                  : '원하는 레이어를 클릭하면 고해상도 확대 뷰어로 크게 볼 수 있습니다'}
-              </span>
-            </div>
-
-            {/* Small Thumbnails Grid: 5 Layer Images */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 pt-1">
-              {STAR_CHART_LAYERS.map((layer) => {
-                const localUrl = localLayerUrls?.[layer.id];
-                const imgProxyUrl =
-                  isLocalJob || (layer.id === 'grid' && localUrl)
-                    ? localUrl || data.rawImageUrl || data.imageUrl
-                    : layer.id === 'original' && data.rawImageUrl && !data.rawImageUrl.startsWith('blob:')
-                    ? data.rawImageUrl
-                    : `/api/astrometry/image-proxy/${data.jobId}/${layer.id}`;
-                const fallbackUrl = isLocalJob
-                  ? localUrl || data.rawImageUrl || data.imageUrl
-                  : layer.id === 'annotated'
-                  ? `https://nova.astrometry.net/annotated_display/${data.jobId}`
-                  : layer.id === 'red_green'
-                  ? `https://nova.astrometry.net/red_green_image_display/${data.jobId}/`
-                  : layer.id === 'extraction'
-                  ? `https://nova.astrometry.net/extraction_image_display/${data.jobId}/`
-                  : layer.id === 'grid'
-                  ? `https://nova.astrometry.net/grid_display/${data.jobId}`
-                  : `https://nova.astrometry.net/image/${data.jobId}`;
-
-                return (
-                  <div
-                    key={layer.id}
-                    onClick={() => setSelectedLayerModal(layer.id)}
-                    className="group relative rounded-xl border border-slate-800 hover:border-sky-500/80 bg-slate-950/80 overflow-hidden cursor-pointer transition-all hover:shadow-lg flex flex-col"
-                    title={`${layer.titleKo} 크게 보기`}
-                  >
-                    {/* Small Thumbnail Image */}
-                    <div className="aspect-[4/3] w-full bg-slate-950 relative overflow-hidden flex items-center justify-center">
-                      <img
-                        src={imgProxyUrl}
-                        alt={layer.titleKo}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          const target = e.currentTarget as HTMLImageElement;
-                          if (localUrl && target.src !== localUrl) {
-                            target.src = localUrl;
-                          } else if (!isLocalJob && !target.src.includes('nova.astrometry.net')) {
-                            target.src = fallbackUrl;
-                          }
-                        }}
-                      />
-                      {/* Magnifier Hover Overlay */}
-                      <div className="absolute inset-0 bg-sky-950/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[1px]">
-                        <span className="px-2 py-1 rounded-md bg-black/80 text-white text-[10px] font-bold flex items-center gap-1 shadow-lg border border-sky-500/50">
-                          <Maximize2 className="w-3 h-3 text-sky-400" />
-                          큰 이미지 보기
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Card Footer Info */}
-                    <div className="p-2 bg-slate-900/90 border-t border-slate-800/80 flex items-center justify-between">
-                      <div className="min-w-0">
-                        <span className={`text-[11px] font-bold block truncate ${layer.badgeText}`}>
-                          {layer.titleKo}
-                        </span>
-                        <span className="text-[9px] text-slate-500 font-mono block truncate">
-                          {layer.titleEn}
-                        </span>
-                      </div>
-                      <Maximize2 className="w-3 h-3 text-slate-500 group-hover:text-sky-400 transition-colors shrink-0" />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Detected Annotations / Stars Table */}
       <div className="bg-slate-950/60 rounded-xl border border-slate-800 overflow-hidden">
         {/* Table Controls Header */}
@@ -864,6 +565,220 @@ export const AstroTelemetryPanel: React.FC<AstroTelemetryPanelProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Star Chart Layers Section */}
+      {data.jobId && (
+        <div className="bg-slate-950/60 rounded-xl border border-slate-800 p-4 space-y-3">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-slate-300 text-xs font-bold flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-sky-400" />
+                성도 레이어 (클릭하여 큰 이미지 보기):
+                {isLocalJob && (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-950/90 text-sky-300 border border-sky-700/70 font-semibold">
+                    웹브라우저 직접 계산 기반 합성
+                  </span>
+                )}
+              </span>
+              <span className="text-[11px] text-slate-400">
+                {isLocalJob
+                  ? '웹브라우저에서 직접 계산된 TAN WCS 좌표 및 Simplexy 항성 검출 결과로 생성된 5종 성도 레이어입니다'
+                  : '원하는 레이어를 클릭하면 고해상도 확대 뷰어로 크게 볼 수 있습니다'}
+              </span>
+            </div>
+
+            {/* Small Thumbnails Grid: 5 Layer Images */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 pt-1">
+              {STAR_CHART_LAYERS.map((layer) => {
+                const localUrl = localLayerUrls?.[layer.id];
+                const imgProxyUrl =
+                  isLocalJob || (layer.id === 'grid' && localUrl)
+                    ? localUrl || data.rawImageUrl || data.imageUrl
+                    : layer.id === 'original' && data.rawImageUrl && !data.rawImageUrl.startsWith('blob:')
+                    ? data.rawImageUrl
+                    : `/api/astrometry/image-proxy/${data.jobId}/${layer.id}`;
+                const fallbackUrl = isLocalJob
+                  ? localUrl || data.rawImageUrl || data.imageUrl
+                  : layer.id === 'annotated'
+                  ? `https://nova.astrometry.net/annotated_display/${data.jobId}`
+                  : layer.id === 'red_green'
+                  ? `https://nova.astrometry.net/red_green_image_display/${data.jobId}/`
+                  : layer.id === 'extraction'
+                  ? `https://nova.astrometry.net/extraction_image_display/${data.jobId}/`
+                  : layer.id === 'grid'
+                  ? `https://nova.astrometry.net/grid_display/${data.jobId}`
+                  : `https://nova.astrometry.net/image/${data.jobId}`;
+
+                return (
+                  <div
+                    key={layer.id}
+                    onClick={() => setSelectedLayerModal(layer.id)}
+                    className="group relative rounded-xl border border-slate-800 hover:border-sky-500/80 bg-slate-950/80 overflow-hidden cursor-pointer transition-all hover:shadow-lg flex flex-col"
+                    title={`${layer.titleKo} 크게 보기`}
+                  >
+                    {/* Small Thumbnail Image */}
+                    <div className="aspect-[4/3] w-full bg-slate-950 relative overflow-hidden flex items-center justify-center">
+                      <img
+                        src={imgProxyUrl}
+                        alt={layer.titleKo}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        onError={(e) => {
+                          const target = e.currentTarget as HTMLImageElement;
+                          if (localUrl && target.src !== localUrl) {
+                            target.src = localUrl;
+                          } else if (!isLocalJob && !target.src.includes('nova.astrometry.net')) {
+                            target.src = fallbackUrl;
+                          }
+                        }}
+                      />
+                      {/* Magnifier Hover Overlay */}
+                      <div className="absolute inset-0 bg-sky-950/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[1px]">
+                        <span className="px-2 py-1 rounded-md bg-black/80 text-white text-[10px] font-bold flex items-center gap-1 shadow-lg border border-sky-500/50">
+                          <Maximize2 className="w-3 h-3 text-sky-400" />
+                          큰 이미지 보기
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Card Footer Info */}
+                    <div className="p-2 bg-slate-900/90 border-t border-slate-800/80 flex items-center justify-between">
+                      <div className="min-w-0">
+                        <span className={`text-[11px] font-bold block truncate ${layer.badgeText}`}>
+                          {layer.titleKo}
+                        </span>
+                        <span className="text-[9px] text-slate-500 font-mono block truncate">
+                          {layer.titleEn}
+                        </span>
+                      </div>
+                      <Maximize2 className="w-3 h-3 text-slate-500 group-hover:text-sky-400 transition-colors shrink-0" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dual-Index Architecture (Tycho-2 Wide-Field vs Gaia DR3 Deep-Sky) Telemetry Panel */}
+      <div className="bg-slate-900/80 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center space-x-2.5">
+            <div className="p-2 rounded-xl bg-slate-800 border border-slate-700">
+              <Sparkles className="w-4 h-4 text-amber-300" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <h3 className="text-sm font-bold text-white tracking-wide">
+                  듀얼 인덱스 대조 엔진 (Dual-Index Comparison Engine)
+                </h3>
+                <span className="text-[10px] px-2 py-0.5 rounded-full font-mono bg-sky-950 text-sky-300 border border-sky-800">
+                  {data.dualIndexTelemetry?.selectedCatalog === 'Gaia DR3'
+                    ? '딥스카이 모드 (< 2.0° FOV)'
+                    : '광각 모드 (≥ 2.0° FOV)'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                광각은 Tycho-2 밝은 별 · 딥스카이는 Gaia DR3 내장 필드로 검증 (astrometry.net verify.c 방식 log-odds, 채택 기준 ln 10⁹ ≈ 20.7)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Comparison Grid: Tycho-2 vs Gaia DR3 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {/* Box 1: Tycho-2 Wide-Field Index */}
+          <div
+            className={`p-3.5 rounded-xl border transition-all ${
+              data.dualIndexTelemetry?.selectedCatalog === 'Tycho-2'
+                ? 'bg-indigo-950/40 border-indigo-500 shadow-md ring-1 ring-indigo-500/50'
+                : 'bg-slate-950/60 border-slate-800'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center space-x-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-indigo-400" />
+                <span className="text-xs font-bold text-white">Tycho-2 광각 인덱스 (밝은 별)</span>
+              </div>
+              {data.dualIndexTelemetry?.selectedCatalog === 'Tycho-2' && (
+                <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500 text-white font-bold">
+                  선택 채택됨 (Wide-Field)
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-400 mb-2.5">
+              CDS VizieR <code className="text-indigo-300 font-mono">I/259/tyc2</code> 기반 · 위치 epoch J2000.0 · 광각 성야 및 별자리 대조
+            </p>
+            <div className="grid grid-cols-3 gap-2 text-center text-xs">
+              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">일치 기준성</span>
+                <span className="font-mono font-bold text-indigo-300">
+                  {data.dualIndexTelemetry?.tycho2Inliers ?? '—'} 개
+                </span>
+              </div>
+              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">RMS 정합 오차</span>
+                <span className="font-mono font-bold text-indigo-300">
+                  {data.dualIndexTelemetry?.tycho2RmsPx ? `${data.dualIndexTelemetry.tycho2RmsPx}px` : 'N/A'}
+                </span>
+              </div>
+              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">로그-오즈 점수</span>
+                <span className="font-mono font-bold text-indigo-300">
+                  {data.dualIndexTelemetry?.tycho2LogOdds ?? '미평가'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Box 2: Gaia DR3 Deep-Sky Index */}
+          <div
+            className={`p-3.5 rounded-xl border transition-all ${
+              data.dualIndexTelemetry?.selectedCatalog === 'Gaia DR3'
+                ? 'bg-amber-950/40 border-amber-500 shadow-md ring-1 ring-amber-500/50'
+                : 'bg-slate-950/60 border-slate-800'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center space-x-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                <span className="text-xs font-bold text-white">Gaia DR3 딥스카이 인덱스 (내장 필드)</span>
+              </div>
+              {data.dualIndexTelemetry?.selectedCatalog === 'Gaia DR3' && (
+                <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold">
+                  선택 채택됨 (Deep-Sky)
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-400 mb-2.5">
+              ESA / CDS VizieR <code className="text-amber-300 font-mono">I/355/gaiadr3</code> · 위치 epoch J2016.0 · 좁은 화각 망원 정합
+            </p>
+            <div className="grid grid-cols-3 gap-2 text-center text-xs">
+              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">일치 기준성</span>
+                <span className="font-mono font-bold text-amber-300">
+                  {data.dualIndexTelemetry?.gaiaDr3Inliers ?? '—'} 개
+                </span>
+              </div>
+              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">RMS 정합 오차</span>
+                <span className="font-mono font-bold text-amber-300">
+                  {data.dualIndexTelemetry?.gaiaDr3RmsPx ? `${data.dualIndexTelemetry.gaiaDr3RmsPx}px` : 'N/A'}
+                </span>
+              </div>
+              <div className="bg-slate-900/90 p-2 rounded-lg border border-slate-800">
+                <span className="text-[10px] text-slate-400 block">로그-오즈 점수</span>
+                <span className="font-mono font-bold text-amber-300">
+                  {data.dualIndexTelemetry?.gaiaDr3LogOdds ?? '미평가'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 영상 품질 · 측광 (ASTAP 방식) */}
+      <ImageQualityPanel key={String(data.jobId)} data={data} />
 
       {/* CDS Aladin Lite Real-time Survey Inspector Modal */}
       <AladinSurveyModal

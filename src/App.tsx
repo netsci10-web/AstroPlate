@@ -1078,11 +1078,13 @@ export default function App() {
   };
 
   const isHomeView = !loading && !solvedData;
+  const isViewportLocked =
+    isHomeView || (!loading && Boolean(solvedData) && (activeMainTab === 'photo' || activeMainTab === 'chart'));
 
   return (
     <div
       className={`${
-        isHomeView ? 'h-[100dvh] overflow-hidden' : 'min-h-screen overflow-x-clip'
+        isViewportLocked ? 'h-[100dvh] overflow-hidden' : 'min-h-screen overflow-x-clip'
       } bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-white`}
     >
       {/* Navigation Header */}
@@ -1100,9 +1102,16 @@ export default function App() {
 
       {/* 분석 결과 탭 (사진을 분석한 뒤에만) */}
       {!loading && solvedData && (
-        <div className="bg-slate-950/95 backdrop-blur border-b border-slate-800 sticky top-14 sm:top-16 z-30">
-          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3">
-            <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none -mx-1 px-1" aria-label="분석 결과 보기">
+        <div className="shrink-0 bg-slate-900/95 backdrop-blur-md border-b border-slate-700/80 shadow-md sticky top-14 sm:top-16 z-30">
+          <div
+            className={`max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3 ${
+              isViewportLocked ? 'py-1.5' : 'py-2.5'
+            }`}
+          >
+            <nav
+              className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-950/90 border border-slate-700/80 shadow-inner overflow-x-auto scrollbar-none"
+              aria-label="분석 결과 보기"
+            >
               {(
                 [
                   { id: 'photo', icon: Camera, label: '사진', long: '천체사진 분석' },
@@ -1118,13 +1127,13 @@ export default function App() {
                     type="button"
                     onClick={() => setActiveMainTab(t.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`h-9 px-3 sm:px-4 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`h-10 px-3.5 sm:px-5 rounded-lg text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
                       active
-                        ? 'bg-slate-800 text-slate-50 shadow-[inset_0_-2px_0_var(--color-amber-400)]'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
+                        ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/25 ring-1 ring-sky-300/60'
+                        : 'bg-slate-900/70 text-slate-200 border border-slate-700/70 hover:text-white hover:bg-slate-800 hover:border-slate-500'
                     }`}
                   >
-                    <Icon className={`w-4 h-4 ${active ? 'text-amber-400' : ''}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-sky-400'}`} />
                     <span className="sm:hidden">{t.label}</span>
                     <span className="hidden sm:inline">{t.long}</span>
                   </button>
@@ -1161,8 +1170,8 @@ export default function App() {
       {/* Main Content Body */}
       <main
         className={
-          isHomeView
-            ? 'flex-1 min-h-0 max-w-[1440px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-col gap-2.5 overflow-hidden'
+          isViewportLocked
+            ? 'flex-1 min-h-0 max-w-[1440px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-2 flex flex-col gap-2 overflow-hidden'
             : 'flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 min-w-0'
         }
       >
@@ -1221,14 +1230,22 @@ export default function App() {
 
         {/* 대상 제목과 위치 (분석 결과) */}
         {!loading && solvedData && (
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-2 lg:gap-6 px-1">
-            <h1 className="text-xl sm:text-[28px] leading-tight font-bold text-slate-50 tracking-tight">
+          <div
+            className={`shrink-0 flex flex-col lg:flex-row lg:items-baseline lg:justify-between gap-1.5 lg:gap-6 px-1 ${
+              isViewportLocked ? 'py-0' : ''
+            }`}
+          >
+            <h1
+              className={`leading-tight font-bold text-slate-50 tracking-tight truncate ${
+                isViewportLocked ? 'text-lg sm:text-xl' : 'text-xl sm:text-[28px]'
+              }`}
+            >
               {formatTitleWithCatalogPriority(
                 solvedData.title || `천체 관측 사진 #${solvedData.jobId}`,
                 solvedData.info?.objects_in_field || solvedData.info?.tags || []
               )}
             </h1>
-            <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm">
+            <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-xs sm:text-sm shrink-0">
               <div className="flex items-baseline gap-1.5">
                 <dt className="text-slate-500 text-xs">별자리</dt>
                 <dd className="text-amber-300 font-medium">
@@ -1258,9 +1275,9 @@ export default function App() {
 
         {/* Tab 1: 천체사진 분석 */}
         {!loading && solvedData && activeMainTab === 'photo' && (
-          <section aria-label="천체사진 분석" className="relative isolate z-10 space-y-3">
+          <section aria-label="천체사진 분석" className="relative isolate z-10 flex-1 min-h-0 flex flex-col gap-2">
             {reAnalyzeStatus && (
-              <div className="p-3 bg-sky-950/80 border border-sky-700/70 rounded-2xl text-xs text-sky-200 flex items-center space-x-2 shadow-lg animate-pulse">
+              <div className="shrink-0 p-2.5 bg-sky-950/80 border border-sky-700/70 rounded-2xl text-xs text-sky-200 flex items-center space-x-2 shadow-lg animate-pulse">
                 <Loader2 className="w-4 h-4 text-sky-400 animate-spin shrink-0" />
                 <span className="font-medium">{reAnalyzeStatus}</span>
               </div>
@@ -1289,7 +1306,7 @@ export default function App() {
 
         {/* Tab 3: 실시간 전천성도 (마지막 탭) */}
         {!loading && solvedData && activeMainTab === 'chart' && (
-          <section aria-label="실시간 전천성도">
+          <section aria-label="실시간 전천성도" className="flex-1 min-h-0 flex flex-col">
             <CelestialStarChart
               data={solvedData}
               onSelectConstellation={(code) => {
@@ -1303,7 +1320,7 @@ export default function App() {
       {/* Footer */}
       <footer
         className={`bg-slate-900 border-t border-slate-800 text-xs text-slate-400 ${
-          isHomeView ? 'shrink-0 py-2.5 mt-0' : 'py-6 mt-12'
+          isViewportLocked ? 'shrink-0 py-1.5 mt-0' : 'py-6 mt-12'
         }`}
       >
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">

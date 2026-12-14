@@ -769,11 +769,11 @@ export const StarPhotoViewer: React.FC<StarPhotoViewerProps> = ({
     <div
       ref={containerRef}
       className={`relative isolate bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden flex flex-col ${
-        isFullscreen ? 'h-screen w-screen rounded-none z-50' : 'h-[520px] sm:h-[720px] lg:h-[820px] z-10'
+        isFullscreen ? 'h-screen w-screen rounded-none z-50' : 'flex-1 min-h-0 h-full w-full z-10'
       }`}
     >
       {/* Top Controls Header Bar (Placed cleanly above the astrophoto) */}
-      <div className="bg-slate-900/95 border-b border-slate-800 px-3.5 py-2.5 z-20 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="bg-slate-900/95 border-b border-slate-800 px-3 py-1.5 z-20 flex flex-wrap items-center justify-between gap-2 shrink-0">
         {/* Left: View Mode Tabs */}
         <div className="bg-slate-950/90 border border-slate-700/80 rounded-xl p-1 flex flex-wrap items-center gap-1 shadow-sm max-w-full">
           <button
@@ -1086,7 +1086,7 @@ export const StarPhotoViewer: React.FC<StarPhotoViewerProps> = ({
 
       {/* Main Interactive Canvas Area (Zoom via +/- buttons only, no wheel) */}
       <div
-        className="relative flex-1 w-full h-full overflow-hidden cursor-grab active:cursor-grabbing select-none"
+        className="relative flex-1 min-h-0 w-full h-full overflow-hidden cursor-grab active:cursor-grabbing select-none [container-type:size]"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -1098,7 +1098,7 @@ export const StarPhotoViewer: React.FC<StarPhotoViewerProps> = ({
             transformOrigin: 'center center',
             transition: isDragging ? 'none' : 'transform 0.08s ease-out',
           }}
-          className="absolute inset-0 flex items-center justify-center"
+          className="absolute inset-0 flex items-center justify-center p-2"
         >
           {/* Base Photograph */}
           <div className="relative inline-block">
@@ -1113,7 +1113,7 @@ export const StarPhotoViewer: React.FC<StarPhotoViewerProps> = ({
                   setImgLoadError(true);
                 }
               }}
-              className="max-h-[580px] w-auto object-contain block pointer-events-none rounded shadow-2xl"
+              className="max-h-[calc(100cqh-16px)] max-w-[calc(100cqw-16px)] w-auto h-auto object-contain block pointer-events-none rounded shadow-2xl"
             />
 
             {/* SVG Interactive Overlay Layer (When viewMode === 'vector' or 'red_green' on local) */}
@@ -1576,7 +1576,7 @@ export const StarPhotoViewer: React.FC<StarPhotoViewerProps> = ({
 
       {/* Bottom Layer Controls Toolbar (Only active in 'vector' viewMode) */}
       {viewMode === 'vector' && (
-        <div className="bg-slate-900/95 border-t border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300 z-10">
+        <div className="shrink-0 bg-slate-900/95 border-t border-slate-800 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 z-10">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="font-semibold text-slate-400 flex items-center gap-1">
               <Layers className="w-3.5 h-3.5 text-sky-400" />

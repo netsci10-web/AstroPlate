@@ -1,11 +1,11 @@
 /**
- * 하이브리드 실사 배경 (HiPS) — NoxChart HipsBackground 와 같은 서베이·HEALPix 규약을 쓰되,
- * AstroPlate 전천성도의 투영(화면 좌표 → 적경·적위 함수)에 맞춰 화소 단위로 다시 투영한다.
+ * 하이브리드 실사 배경 (HiPS) — 단일 서베이 일관성 + 빠른 반응성 + 배경 얼룩 억제
  *
- * HiPS 규약 (NoxChart 셰이더와 동일):
- *  - 천구 위치 → HEALPix NESTED (face, ix, iy) 를 연속값으로 구함
- *  - Norder3/Allsky.jpg : order 3 셀 768개를 27열로 늘어놓은 64×64 조각.  조각 안의 열 = iy 소수부, 행 = ix 소수부
- *  - NorderK/DirD/NpixN.jpg : 512×512 타일.  같은 방식으로 열 = iy 소수부, 행 = ix 소수부
+ *  - 전천(360°)부터 정밀 확대까지 동일한 서베이(DSS2 / 2MASS / AllWISE)와 동일한 고정 톤 곡선을 사용해
+ *    광시야와 확대 구간 사이의 이질감·밝기 튐이 없다.
+ *  - 사진 건판 배경 얼룩(청색/갈색/녹색 사각 패치)을 키우던 과도한 저휘도 감마·채도 증폭을 제거하고,
+ *    사전 계산된 256단계 LUT로 어두운 배경의 잡음과 색 편차만 부드럽게 중화한다.
+ *  - 드래그/이동 중에는 초고속 프리뷰(nearest + LUT), 정지 시에는 이중선형 보간(bilinear) + 상위 타일 폴백으로 그린다.
  */
 
 export type HipsSurveyId = 'dss2' | '2mass' | 'allwise';
@@ -34,7 +34,7 @@ const TILE = 512;
 const ALLSKY_CELL = 64;
 const ALLSKY_COLS = 27;
 
-/** 연속 HEALPix NESTED 좌표 (NoxChart 셰이더와 같은 식) */
+/** 연속 HEALPix NESTED 좌표 */
 export function angToFaceXY(raDeg: number, decDeg: number, nside: number): { face: number; ix: number; iy: number } {
   const z = Math.sin(decDeg * D2R);
   const za = Math.abs(z);
@@ -113,7 +113,7 @@ export class HipsTileStore {
   private baseIdx = new Map<HipsSurveyId, number>();
   lastError: string | null = null;
 
-  constructor(private maxTiles = 72) {}
+  constructor(private maxTiles = 180) {}
 
   subscribe(fn: Listener): () => void {
     this.listeners.add(fn);
@@ -189,12 +189,17 @@ export class HipsTileStore {
     return this.allsky.get(survey) === 'error';
   }
 
+  /** 캐시에 이미 있는 타일만 조회 (추가 네트워크 요청 없음 — 상위 차수 폴백용) */
+  peekTile(survey: HipsSurveyId, order: number, ipix: number): Raster | null {
+    const v = this.tiles.get(`${survey}/${order}/${ipix}`);
+    return v && v !== 'loading' && v !== 'error' ? v : null;
+  }
+
   /** 있으면 바로, 없으면 내려받기 시작하고 null */
   getTile(survey: HipsSurveyId, order: number, ipix: number): Raster | null {
     const key = `${survey}/${order}/${ipix}`;
     const v = this.tiles.get(key);
     if (v && v !== 'loading' && v !== 'error') {
-      // 최근 사용으로 갱신
       const i = this.order.indexOf(key);
       if (i >= 0) this.order.splice(i, 1);
       this.order.push(key);
@@ -233,16 +238,83 @@ export function pickTileOrder(degPerPx: number, maxOrder: number): number {
   return maxOrder;
 }
 
-// ─── 색 보정 (NoxChart applyTheme 와 같은 식) ──────────────────────────────────
-function vivid(r: number, g: number, b: number, out: number[]) {
-  const f = (v: number) => Math.pow(Math.min(1, Math.max(0, (v / 255 - 0.015) * 1.42)), 0.74);
-  const R = f(r);
-  const G = f(g);
-  const B = f(b);
-  const l = 0.299 * R + 0.587 * G + 0.114 * B;
-  out[0] = Math.min(1, Math.max(0, l + (R - l) * 1.18)) * 255;
-  out[1] = Math.min(1, Math.max(0, l + (G - l) * 1.18)) * 255;
-  out[2] = Math.min(1, Math.max(0, l + (B - l) * 1.18)) * 255;
+// ─── 서베이별 고정 톤 매핑 LUT (배경 얼룩·건판 색편차 억제, 광시야↔확대 100% 일관) ──
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+interface ToneProfile {
+  lut: Float32Array;
+  satLut: Float32Array;
+}
+
+function buildToneProfile(floor: number, shadowGamma: number, midGain: number, isDss2: boolean): ToneProfile {
+  const lut = new Float32Array(256);
+  const satLut = new Float32Array(256);
+  const invSpan = 1 / Math.max(0.05, 1 - floor);
+  const low = isDss2 ? 0.04 : 0.02;
+  const high = isDss2 ? 0.32 : 0.18;
+  const baseSat = isDss2 ? 0.12 : 0.45;
+  const peakSat = isDss2 ? 1.06 : 1.08;
+
+  for (let i = 0; i < 256; i++) {
+    const v = i / 255;
+    if (v <= floor) {
+      lut[i] = 0;
+    } else {
+      const x = Math.min(1, (v - floor) * invSpan);
+      // 어두운 배경은 부드럽게 눌러 사진 건판 얼룩을 잠재우고, 은하수·성운·별은 또렷하게 살린다
+      const shadowRoll = Math.pow(x, shadowGamma);
+      const brightLift = Math.pow(x, 0.76);
+      const blend = smoothstep(0.05, 0.34, x);
+      lut[i] = Math.min(1, Math.max(0, (shadowRoll * (1 - blend) + brightLift * blend) * midGain));
+    }
+    satLut[i] = baseSat + (peakSat - baseSat) * smoothstep(low, high, v);
+  }
+  return { lut, satLut };
+}
+
+const TONE_PROFILES: Record<HipsSurveyId, ToneProfile> = {
+  // DSS2 건판 배경 편차(10~23/255)는 균일하게 누르고 별·성운 신호는 또렷하게 살림
+  dss2: buildToneProfile(0.088, 1.24, 1.18, true),
+  '2mass': buildToneProfile(0.035, 1.06, 1.12, false),
+  allwise: buildToneProfile(0.035, 1.06, 1.12, false),
+};
+
+function sampleBilinear(
+  raster: Raster,
+  baseX: number,
+  baseY: number,
+  cellW: number,
+  cellH: number,
+  col: number,
+  row: number,
+  out: [number, number, number]
+) {
+  const u = Math.max(0, Math.min(cellW - 1.0001, col - 0.5));
+  const v = Math.max(0, Math.min(cellH - 1.0001, row - 0.5));
+  const x0 = u | 0;
+  const y0 = v | 0;
+  const x1 = x0 + 1 < cellW ? x0 + 1 : x0;
+  const y1 = y0 + 1 < cellH ? y0 + 1 : y0;
+  const fx = u - x0;
+  const fy = v - y0;
+  const w00 = (1 - fx) * (1 - fy);
+  const w10 = fx * (1 - fy);
+  const w01 = (1 - fx) * fy;
+  const w11 = fx * fy;
+
+  const rw = raster.w;
+  const d = raster.data;
+  const i00 = 4 * ((baseY + y0) * rw + (baseX + x0));
+  const i10 = 4 * ((baseY + y0) * rw + (baseX + x1));
+  const i01 = 4 * ((baseY + y1) * rw + (baseX + x0));
+  const i11 = 4 * ((baseY + y1) * rw + (baseX + x1));
+
+  out[0] = d[i00] * w00 + d[i10] * w10 + d[i01] * w01 + d[i11] * w11;
+  out[1] = d[i00 + 1] * w00 + d[i10 + 1] * w10 + d[i01 + 1] * w01 + d[i11 + 1] * w11;
+  out[2] = d[i00 + 2] * w00 + d[i10 + 2] * w10 + d[i01 + 2] * w01 + d[i11 + 2] * w11;
 }
 
 export interface PhotoLayer {
@@ -271,6 +343,8 @@ export interface RenderArgs {
   /** 배경색 (0..255) */
   bg: [number, number, number];
   photo?: PhotoLayer | null;
+  /** 이동 중 빠른 프리뷰 여부 (true 이면 nearest-neighbor 사용) */
+  fast?: boolean;
 }
 
 export interface RenderResult {
@@ -287,11 +361,14 @@ export function renderHybridSky(a: RenderArgs): RenderResult {
   const px = img.data;
   const allsky = store.getAllsky(survey);
   const order = Math.min(HIPS_SURVEYS[survey].maxOrder, pickTileOrder(a.degPerPx, HIPS_SURVEYS[survey].maxOrder));
-  const alpha = Math.pow(Math.min(1, Math.max(0, a.opacity)), 0.78);
-  const c = [0, 0, 0];
+  const alpha = Math.min(1, Math.max(0, a.opacity));
+  const useFast = Boolean(a.fast);
+  const { lut, satLut } = TONE_PROFILES[survey];
+  const rawBuf: [number, number, number] = [0, 0, 0];
+
   let pending = 0;
   let lastIpix = -1;
-  let lastTile: { w: number; h: number; data: Uint8ClampedArray } | null = null;
+  let lastTile: Raster | null = null;
   const ph = a.photo;
   const cosR = ph ? Math.cos(ph.radiusDeg * D2R) : 0;
   const sinPd = ph ? Math.sin(ph.centerDec * D2R) : 0;
@@ -306,6 +383,10 @@ export function renderHybridSky(a: RenderArgs): RenderResult {
       const s = a.toSky(x + 0.5, y + 0.5);
       if (s) {
         let sampled = false;
+        let rawR = 0;
+        let rawG = 0;
+        let rawB = 0;
+
         if (order > 0) {
           const loc = locateInTile(s.ra, s.dec, order);
           if (loc.ipix !== lastIpix) {
@@ -313,27 +394,82 @@ export function renderHybridSky(a: RenderArgs): RenderResult {
             lastTile = store.getTile(survey, order, loc.ipix);
           }
           if (lastTile) {
-            const ti = 4 * (Math.min(lastTile.h - 1, loc.row | 0) * lastTile.w + Math.min(lastTile.w - 1, loc.col | 0));
-            vivid(lastTile.data[ti], lastTile.data[ti + 1], lastTile.data[ti + 2], c);
+            if (useFast) {
+              const ti = 4 * (Math.min(lastTile.h - 1, loc.row | 0) * lastTile.w + Math.min(lastTile.w - 1, loc.col | 0));
+              rawR = lastTile.data[ti];
+              rawG = lastTile.data[ti + 1];
+              rawB = lastTile.data[ti + 2];
+            } else {
+              sampleBilinear(lastTile, 0, 0, lastTile.w, lastTile.h, loc.col, loc.row, rawBuf);
+              rawR = rawBuf[0];
+              rawG = rawBuf[1];
+              rawB = rawBuf[2];
+            }
             sampled = true;
-          } else pending++;
+          } else {
+            pending++;
+            // 상위 차수 캐시 타일이 있으면 Allsky 대신 부드럽게 폴백
+            for (let fo = order - 1; fo >= 3; fo--) {
+              const fLoc = locateInTile(s.ra, s.dec, fo);
+              const fTile = store.peekTile(survey, fo, fLoc.ipix);
+              if (fTile) {
+                const ti = 4 * (Math.min(fTile.h - 1, fLoc.row | 0) * fTile.w + Math.min(fTile.w - 1, fLoc.col | 0));
+                rawR = fTile.data[ti];
+                rawG = fTile.data[ti + 1];
+                rawB = fTile.data[ti + 2];
+                sampled = true;
+                break;
+              }
+            }
+          }
         }
+
         if (!sampled && allsky) {
           const { face, ix, iy } = angToFaceXY(s.ra, s.dec, 8);
           const ixi = Math.floor(ix);
           const iyi = Math.floor(iy);
           const ipix = face * 64 + interleave(ixi, iyi, 3);
-          const col = (ipix % ALLSKY_COLS) * ALLSKY_CELL + Math.min(ALLSKY_CELL - 1, ((iy - iyi) * ALLSKY_CELL) | 0);
-          const row = Math.floor(ipix / ALLSKY_COLS) * ALLSKY_CELL + Math.min(ALLSKY_CELL - 1, ((ix - ixi) * ALLSKY_CELL) | 0);
-          const ti = 4 * (row * allsky.w + col);
-          vivid(allsky.data[ti], allsky.data[ti + 1], allsky.data[ti + 2], c);
+          const baseX = (ipix % ALLSKY_COLS) * ALLSKY_CELL;
+          const baseY = Math.floor(ipix / ALLSKY_COLS) * ALLSKY_CELL;
+          if (useFast) {
+            const col = baseX + Math.min(ALLSKY_CELL - 1, ((iy - iyi) * ALLSKY_CELL) | 0);
+            const row = baseY + Math.min(ALLSKY_CELL - 1, ((ix - ixi) * ALLSKY_CELL) | 0);
+            const ti = 4 * (row * allsky.w + col);
+            rawR = allsky.data[ti];
+            rawG = allsky.data[ti + 1];
+            rawB = allsky.data[ti + 2];
+          } else {
+            sampleBilinear(
+              allsky,
+              baseX,
+              baseY,
+              ALLSKY_CELL,
+              ALLSKY_CELL,
+              (iy - iyi) * ALLSKY_CELL,
+              (ix - ixi) * ALLSKY_CELL,
+              rawBuf
+            );
+            rawR = rawBuf[0];
+            rawG = rawBuf[1];
+            rawB = rawBuf[2];
+          }
           sampled = true;
         }
+
         if (sampled) {
-          r += (c[0] - r) * alpha;
-          g += (c[1] - g) * alpha;
-          b += (c[2] - b) * alpha;
+          const R = lut[(rawR + 0.5) | 0];
+          const G = lut[(rawG + 0.5) | 0];
+          const B = lut[(rawB + 0.5) | 0];
+          const l = 0.299 * R + 0.587 * G + 0.114 * B;
+          const sat = satLut[(l * 255 + 0.5) | 0];
+          const sr = Math.min(1, Math.max(0, l + (R - l) * sat)) * 255;
+          const sg = Math.min(1, Math.max(0, l + (G - l) * sat)) * 255;
+          const sb = Math.min(1, Math.max(0, l + (B - l) * sat)) * 255;
+          r += (sr - r) * alpha;
+          g += (sg - g) * alpha;
+          b += (sb - b) * alpha;
         }
+
         // 내 사진 겹치기
         if (ph) {
           const sd = Math.sin(s.dec * D2R);
