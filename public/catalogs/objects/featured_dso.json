@@ -1,0 +1,2071 @@
+{
+ "description": "AstroPlate 대표 심우주 천체 목록 (한글 이름 포함, 직접 편집하는 목록)",
+ "objects": [
+  {
+   "id": "C28 (NGC 752)",
+   "names": [
+    "C28 (NGC 752)",
+    "NGC 752",
+    "Caldwell 28 (NGC 752 산개성단)"
+   ],
+   "nameKo": "C28 산개성단 (NGC 752)",
+   "type": "ngc",
+   "constellation": "And",
+   "raDeg": 29.421,
+   "decDeg": 37.785,
+   "radiusArcmin": 19.5,
+   "vmag": 5.7
+  },
+  {
+   "id": "IC 179",
+   "names": [
+    "IC 179"
+   ],
+   "nameKo": "IC 179 은하",
+   "type": "ic",
+   "constellation": "And",
+   "raDeg": 30.044,
+   "decDeg": 38.021,
+   "radiusArcmin": 0.8,
+   "vmag": 13.2
+  },
+  {
+   "id": "NGC 6695",
+   "names": [
+    "NGC 6695"
+   ],
+   "nameKo": "NGC 6695 나선은하",
+   "type": "ngc",
+   "constellation": "Lyr",
+   "raDeg": 281.0775,
+   "decDeg": 40.3664,
+   "radiusArcmin": 0.8,
+   "vmag": 13.5
+  },
+  {
+   "id": "M74 (NGC 628)",
+   "names": [
+    "M74 (NGC 628)",
+    "NGC 628",
+    "M 74",
+    "유령 은하 (Phantom Galaxy)"
+   ],
+   "nameKo": "유령 은하 M74 (NGC 628)",
+   "type": "ngc",
+   "constellation": "Psc",
+   "raDeg": 24.1739,
+   "decDeg": 15.7836,
+   "radiusArcmin": 5.2,
+   "vmag": 9.4
+  },
+  {
+   "id": "M34 (NGC 1039)",
+   "names": [
+    "M34 (NGC 1039)",
+    "NGC 1039",
+    "M 34",
+    "Spiral Cluster (M34 산개성단)"
+   ],
+   "nameKo": "M34 산개성단 (NGC 1039)",
+   "type": "ngc",
+   "constellation": "Per",
+   "raDeg": 40.5308,
+   "decDeg": 42.7619,
+   "radiusArcmin": 17.5,
+   "vmag": 5.5
+  },
+  {
+   "id": "C23 (NGC 891)",
+   "names": [
+    "C23 (NGC 891)",
+    "NGC 891",
+    "Caldwell 23 (Silver Sliver Galaxy)"
+   ],
+   "nameKo": "은하수 은하 C23 (NGC 891)",
+   "type": "ngc",
+   "constellation": "And",
+   "raDeg": 35.6392,
+   "decDeg": 42.3492,
+   "radiusArcmin": 6.8,
+   "vmag": 9.9
+  },
+  {
+   "id": "NGC 898",
+   "names": [
+    "NGC 898"
+   ],
+   "nameKo": "NGC 898 은하",
+   "type": "ngc",
+   "constellation": "And",
+   "raDeg": 35.834,
+   "decDeg": 41.951,
+   "radiusArcmin": 0.9,
+   "vmag": 13.1
+  },
+  {
+   "id": "NGC 906",
+   "names": [
+    "NGC 906"
+   ],
+   "nameKo": "NGC 906 은하",
+   "type": "ngc",
+   "constellation": "And",
+   "raDeg": 36.322,
+   "decDeg": 42.088,
+   "radiusArcmin": 0.9,
+   "vmag": 13
+  },
+  {
+   "id": "NGC 910",
+   "names": [
+    "NGC 910"
+   ],
+   "nameKo": "NGC 910 은하",
+   "type": "ngc",
+   "constellation": "And",
+   "raDeg": 36.362,
+   "decDeg": 41.824,
+   "radiusArcmin": 1,
+   "vmag": 12.2
+  },
+  {
+   "id": "C10 (NGC 663)",
+   "names": [
+    "C10 (NGC 663)",
+    "NGC 663",
+    "Caldwell 10 (NGC 663 산개성단)"
+   ],
+   "nameKo": "C10 산개성단 (NGC 663)",
+   "type": "ngc",
+   "constellation": "Cas",
+   "raDeg": 26.586,
+   "decDeg": 61.212,
+   "radiusArcmin": 8,
+   "vmag": 7.1
+  },
+  {
+   "id": "IC 155",
+   "names": [
+    "IC 155"
+   ],
+   "nameKo": "IC 155 성운",
+   "type": "ic",
+   "constellation": "Cas",
+   "raDeg": 26.88,
+   "decDeg": 61.62,
+   "radiusArcmin": 1.5,
+   "vmag": 11
+  },
+  {
+   "id": "M3 (NGC 5272)",
+   "names": [
+    "M3 (NGC 5272)",
+    "NGC 5272",
+    "M 3",
+    "M3 구상성단"
+   ],
+   "nameKo": "M3 구상성단 (NGC 5272)",
+   "type": "ngc",
+   "constellation": "CVn",
+   "raDeg": 205.5484,
+   "decDeg": 28.3773,
+   "radiusArcmin": 9,
+   "vmag": 6.2
+  },
+  {
+   "id": "NGC 5263",
+   "names": [
+    "NGC 5263"
+   ],
+   "nameKo": "NGC 5263 은하",
+   "type": "ngc",
+   "constellation": "CVn",
+   "raDeg": 204.971,
+   "decDeg": 28.4,
+   "radiusArcmin": 0.8,
+   "vmag": 13.4
+  },
+  {
+   "id": "NGC 5122",
+   "names": [
+    "NGC 5122"
+   ],
+   "nameKo": "NGC 5122 은하",
+   "type": "ngc",
+   "constellation": "Vir",
+   "raDeg": 201.082,
+   "decDeg": -10.654,
+   "radiusArcmin": 0.8,
+   "vmag": 13.4
+  },
+  {
+   "id": "M31 (NGC 224)",
+   "names": [
+    "M31 (NGC 224)",
+    "M 31",
+    "NGC 224",
+    "Andromeda Galaxy (안드로메다 은하)"
+   ],
+   "nameKo": "안드로메다 은하 M31 (NGC 224)",
+   "type": "messier",
+   "constellation": "And",
+   "raDeg": 10.6847,
+   "decDeg": 41.2687,
+   "radiusArcmin": 95,
+   "vmag": 3.4
+  },
+  {
+   "id": "M32 (NGC 221)",
+   "names": [
+    "M32 (NGC 221)",
+    "M 32",
+    "NGC 221"
+   ],
+   "nameKo": "M32 타원은하 (NGC 221)",
+   "type": "messier",
+   "constellation": "And",
+   "raDeg": 10.6743,
+   "decDeg": 40.8653,
+   "radiusArcmin": 4.3,
+   "vmag": 8.1
+  },
+  {
+   "id": "M110 (NGC 205)",
+   "names": [
+    "M110 (NGC 205)",
+    "M 110",
+    "NGC 205"
+   ],
+   "nameKo": "M110 왜소타원은하 (NGC 205)",
+   "type": "messier",
+   "constellation": "And",
+   "raDeg": 10.092,
+   "decDeg": 41.6853,
+   "radiusArcmin": 10,
+   "vmag": 8.5
+  },
+  {
+   "id": "M42 (NGC 1976)",
+   "names": [
+    "M42 (NGC 1976)",
+    "M 42",
+    "NGC 1976",
+    "Orion Nebula (오리온 대성운)"
+   ],
+   "nameKo": "오리온 대성운 M42 (NGC 1976)",
+   "type": "messier",
+   "constellation": "Ori",
+   "raDeg": 83.8221,
+   "decDeg": -5.3911,
+   "radiusArcmin": 35,
+   "vmag": 4
+  },
+  {
+   "id": "M43 (NGC 1982)",
+   "names": [
+    "M43 (NGC 1982)",
+    "M 43",
+    "NGC 1982",
+    "De Mairan Nebula"
+   ],
+   "nameKo": "드 메랑 성운 M43 (NGC 1982)",
+   "type": "messier",
+   "constellation": "Ori",
+   "raDeg": 83.88,
+   "decDeg": -5.268,
+   "radiusArcmin": 10,
+   "vmag": 9
+  },
+  {
+   "id": "IC 434",
+   "names": [
+    "IC 434",
+    "Horsehead Nebula (말머리 성운)",
+    "Barnard 33"
+   ],
+   "nameKo": "말머리 성운 (IC 434)",
+   "type": "ic",
+   "constellation": "Ori",
+   "raDeg": 85.246,
+   "decDeg": -2.458,
+   "radiusArcmin": 30,
+   "vmag": 7.3
+  },
+  {
+   "id": "NGC 2024",
+   "names": [
+    "NGC 2024",
+    "Flame Nebula (불꽃 성운)"
+   ],
+   "nameKo": "불꽃 성운 (NGC 2024)",
+   "type": "ngc",
+   "constellation": "Ori",
+   "raDeg": 85.425,
+   "decDeg": -1.85,
+   "radiusArcmin": 15,
+   "vmag": 7.2
+  },
+  {
+   "id": "M78 (NGC 2068)",
+   "names": [
+    "M78 (NGC 2068)",
+    "M 78",
+    "NGC 2068"
+   ],
+   "nameKo": "M78 반사성운 (NGC 2068)",
+   "type": "messier",
+   "constellation": "Ori",
+   "raDeg": 86.695,
+   "decDeg": 0.05,
+   "radiusArcmin": 8,
+   "vmag": 8.3
+  },
+  {
+   "id": "M45",
+   "names": [
+    "M45",
+    "M 45",
+    "Pleiades (플레이아데스 성단 / 좀생이별)"
+   ],
+   "nameKo": "플레이아데스 성단 M45",
+   "type": "messier",
+   "constellation": "Tau",
+   "raDeg": 56.75,
+   "decDeg": 24.1167,
+   "radiusArcmin": 55,
+   "vmag": 1.6
+  },
+  {
+   "id": "M1 (NGC 1952)",
+   "names": [
+    "M1 (NGC 1952)",
+    "M 1",
+    "NGC 1952",
+    "Crab Nebula (게 성운)"
+   ],
+   "nameKo": "게 성운 M1 (NGC 1952)",
+   "type": "messier",
+   "constellation": "Tau",
+   "raDeg": 83.6331,
+   "decDeg": 22.0145,
+   "radiusArcmin": 6,
+   "vmag": 8.4
+  },
+  {
+   "id": "C20 (NGC 7000)",
+   "names": [
+    "C20 (NGC 7000)",
+    "NGC 7000",
+    "North America Nebula (북아메리카 성운)"
+   ],
+   "nameKo": "북아메리카 성운 C20 (NGC 7000)",
+   "type": "ngc",
+   "constellation": "Cyg",
+   "raDeg": 314.68,
+   "decDeg": 44.33,
+   "radiusArcmin": 60,
+   "vmag": 4
+  },
+  {
+   "id": "IC 5070",
+   "names": [
+    "IC 5070",
+    "Pelican Nebula (펠리컨 성운)"
+   ],
+   "nameKo": "펠리컨 성운 (IC 5070)",
+   "type": "ic",
+   "constellation": "Cyg",
+   "raDeg": 312.75,
+   "decDeg": 44.35,
+   "radiusArcmin": 45,
+   "vmag": 8
+  },
+  {
+   "id": "C34 (NGC 6960)",
+   "names": [
+    "C34 (NGC 6960)",
+    "NGC 6960",
+    "Western Veil Nebula (서쪽 베일 성운)"
+   ],
+   "nameKo": "서쪽 베일 성운 C34 (NGC 6960)",
+   "type": "ngc",
+   "constellation": "Cyg",
+   "raDeg": 311.42,
+   "decDeg": 30.71,
+   "radiusArcmin": 35,
+   "vmag": 7
+  },
+  {
+   "id": "C33 (NGC 6992)",
+   "names": [
+    "C33 (NGC 6992)",
+    "NGC 6992",
+    "Eastern Veil Nebula (동쪽 베일 성운)"
+   ],
+   "nameKo": "동쪽 베일 성운 C33 (NGC 6992)",
+   "type": "ngc",
+   "constellation": "Cyg",
+   "raDeg": 314.11,
+   "decDeg": 31.72,
+   "radiusArcmin": 30,
+   "vmag": 7
+  },
+  {
+   "id": "C33 (NGC 6995)",
+   "names": [
+    "C33 (NGC 6995)",
+    "NGC 6995",
+    "Bat Nebula (박쥐 성운)"
+   ],
+   "nameKo": "박쥐 성운 C33 (NGC 6995)",
+   "type": "ngc",
+   "constellation": "Cyg",
+   "raDeg": 314.28,
+   "decDeg": 31.22,
+   "radiusArcmin": 6,
+   "vmag": 7.5
+  },
+  {
+   "id": "C27 (NGC 6888)",
+   "names": [
+    "C27 (NGC 6888)",
+    "NGC 6888",
+    "Crescent Nebula (초승달 성운)"
+   ],
+   "nameKo": "초승달 성운 C27 (NGC 6888)",
+   "type": "ngc",
+   "constellation": "Cyg",
+   "raDeg": 303.06,
+   "decDeg": 38.35,
+   "radiusArcmin": 9,
+   "vmag": 7.4
+  },
+  {
+   "id": "IC 1396",
+   "names": [
+    "IC 1396",
+    "Elephant Trunk Nebula (코끼리 코 성운)"
+   ],
+   "nameKo": "코끼리 코 성운 (IC 1396)",
+   "type": "ic",
+   "constellation": "Cep",
+   "raDeg": 324.74,
+   "decDeg": 57.49,
+   "radiusArcmin": 85,
+   "vmag": 3.5
+  },
+  {
+   "id": "C4 (NGC 7023)",
+   "names": [
+    "C4 (NGC 7023)",
+    "NGC 7023",
+    "Iris Nebula (아이리스 성운)"
+   ],
+   "nameKo": "아이리스 성운 C4 (NGC 7023)",
+   "type": "ngc",
+   "constellation": "Cep",
+   "raDeg": 315.4,
+   "decDeg": 68.16,
+   "radiusArcmin": 9,
+   "vmag": 6.8
+  },
+  {
+   "id": "NGC 7380",
+   "names": [
+    "NGC 7380",
+    "Wizard Nebula (마법사 성운)"
+   ],
+   "nameKo": "마법사 성운 (NGC 7380)",
+   "type": "ngc",
+   "constellation": "Cep",
+   "raDeg": 341.75,
+   "decDeg": 58.13,
+   "radiusArcmin": 12.5,
+   "vmag": 7.2
+  },
+  {
+   "id": "IC 1805",
+   "names": [
+    "IC 1805",
+    "Heart Nebula (하트 성운)"
+   ],
+   "nameKo": "하트 성운 (IC 1805)",
+   "type": "ic",
+   "constellation": "Cas",
+   "raDeg": 38.17,
+   "decDeg": 61.45,
+   "radiusArcmin": 75,
+   "vmag": 6.5
+  },
+  {
+   "id": "IC 1848",
+   "names": [
+    "IC 1848",
+    "Soul Nebula (태아 성운 / 영혼 성운)"
+   ],
+   "nameKo": "영혼 성운 (IC 1848)",
+   "type": "ic",
+   "constellation": "Cas",
+   "raDeg": 42.8,
+   "decDeg": 60.43,
+   "radiusArcmin": 60,
+   "vmag": 6.5
+  },
+  {
+   "id": "NGC 281",
+   "names": [
+    "NGC 281",
+    "Pacman Nebula (팩맨 성운)"
+   ],
+   "nameKo": "팩맨 성운 (NGC 281)",
+   "type": "ngc",
+   "constellation": "Cas",
+   "raDeg": 13.19,
+   "decDeg": 56.61,
+   "radiusArcmin": 17.5,
+   "vmag": 7.4
+  },
+  {
+   "id": "M52 (NGC 7654)",
+   "names": [
+    "M52 (NGC 7654)",
+    "M 52",
+    "NGC 7654"
+   ],
+   "nameKo": "M52 산개성단 (NGC 7654)",
+   "type": "messier",
+   "constellation": "Cas",
+   "raDeg": 351.2,
+   "decDeg": 61.59,
+   "radiusArcmin": 6.5,
+   "vmag": 5
+  },
+  {
+   "id": "C11 (NGC 7635)",
+   "names": [
+    "C11 (NGC 7635)",
+    "NGC 7635",
+    "Bubble Nebula (버블 성운)"
+   ],
+   "nameKo": "버블 성운 C11 (NGC 7635)",
+   "type": "ngc",
+   "constellation": "Cas",
+   "raDeg": 350.19,
+   "decDeg": 61.2,
+   "radiusArcmin": 7.5,
+   "vmag": 10
+  },
+  {
+   "id": "C14 (NGC 869)",
+   "names": [
+    "C14 (NGC 869)",
+    "NGC 869",
+    "h Persei (이중성단)"
+   ],
+   "nameKo": "페르세우스 이중성단 h C14 (NGC 869)",
+   "type": "ngc",
+   "constellation": "Per",
+   "raDeg": 34.75,
+   "decDeg": 57.13,
+   "radiusArcmin": 15,
+   "vmag": 3.7
+  },
+  {
+   "id": "C14 (NGC 884)",
+   "names": [
+    "C14 (NGC 884)",
+    "NGC 884",
+    "χ Persei (이중성단)"
+   ],
+   "nameKo": "페르세우스 이중성단 χ C14 (NGC 884)",
+   "type": "ngc",
+   "constellation": "Per",
+   "raDeg": 35.6,
+   "decDeg": 57.15,
+   "radiusArcmin": 15,
+   "vmag": 3.8
+  },
+  {
+   "id": "NGC 1499",
+   "names": [
+    "NGC 1499",
+    "California Nebula (캘리포니아 성운)"
+   ],
+   "nameKo": "캘리포니아 성운 (NGC 1499)",
+   "type": "ngc",
+   "constellation": "Per",
+   "raDeg": 60.21,
+   "decDeg": 36.42,
+   "radiusArcmin": 75,
+   "vmag": 6
+  },
+  {
+   "id": "M33 (NGC 598)",
+   "names": [
+    "M33 (NGC 598)",
+    "M 33",
+    "NGC 598",
+    "Triangulum Galaxy (삼각형자리 은하)"
+   ],
+   "nameKo": "삼각형자리 은하 M33 (NGC 598)",
+   "type": "messier",
+   "constellation": "Tri",
+   "raDeg": 23.4621,
+   "decDeg": 30.6599,
+   "radiusArcmin": 35,
+   "vmag": 5.7
+  },
+  {
+   "id": "M51 (NGC 5194)",
+   "names": [
+    "M51 (NGC 5194)",
+    "M 51",
+    "NGC 5194",
+    "Whirlpool Galaxy (부자 은하 / 소용돌이 은하)"
+   ],
+   "nameKo": "부자 은하 M51 (NGC 5194)",
+   "type": "messier",
+   "constellation": "CVn",
+   "raDeg": 202.4696,
+   "decDeg": 47.1952,
+   "radiusArcmin": 5.6,
+   "vmag": 8.4
+  },
+  {
+   "id": "M101 (NGC 5457)",
+   "names": [
+    "M101 (NGC 5457)",
+    "NGC 5457",
+    "M 101",
+    "Pinwheel Galaxy (바람개비 은하)"
+   ],
+   "nameKo": "바람개비 은하 M101 (NGC 5457)",
+   "type": "ngc",
+   "constellation": "UMa",
+   "raDeg": 210.8023,
+   "decDeg": 54.3489,
+   "radiusArcmin": 14.4,
+   "vmag": 7.9
+  },
+  {
+   "id": "NGC 5473",
+   "names": [
+    "NGC 5473"
+   ],
+   "nameKo": "NGC 5473 은하",
+   "type": "ngc",
+   "constellation": "UMa",
+   "raDeg": 211.18,
+   "decDeg": 54.893,
+   "radiusArcmin": 1.1,
+   "vmag": 11.4
+  },
+  {
+   "id": "NGC 5485",
+   "names": [
+    "NGC 5485"
+   ],
+   "nameKo": "NGC 5485 은하",
+   "type": "ngc",
+   "constellation": "UMa",
+   "raDeg": 211.797,
+   "decDeg": 55.002,
+   "radiusArcmin": 1.2,
+   "vmag": 11.4
+  },
+  {
+   "id": "M81 (NGC 3031)",
+   "names": [
+    "M81 (NGC 3031)",
+    "M 81",
+    "NGC 3031",
+    "Bode Galaxy (보데 은하)"
+   ],
+   "nameKo": "보데 은하 M81 (NGC 3031)",
+   "type": "messier",
+   "constellation": "UMa",
+   "raDeg": 148.8882,
+   "decDeg": 69.0653,
+   "radiusArcmin": 13.5,
+   "vmag": 6.9
+  },
+  {
+   "id": "M82 (NGC 3034)",
+   "names": [
+    "M82 (NGC 3034)",
+    "M 82",
+    "NGC 3034",
+    "Cigar Galaxy (시가 은하)"
+   ],
+   "nameKo": "시가 은하 M82 (NGC 3034)",
+   "type": "messier",
+   "constellation": "UMa",
+   "raDeg": 148.9685,
+   "decDeg": 69.6797,
+   "radiusArcmin": 5.6,
+   "vmag": 8.4
+  },
+  {
+   "id": "M57 (NGC 6720)",
+   "names": [
+    "M57 (NGC 6720)",
+    "M 57",
+    "NGC 6720",
+    "Ring Nebula (고리 성운)"
+   ],
+   "nameKo": "고리 성운 M57 (NGC 6720)",
+   "type": "messier",
+   "constellation": "Lyr",
+   "raDeg": 283.3962,
+   "decDeg": 33.0292,
+   "radiusArcmin": 1.5,
+   "vmag": 8.8
+  },
+  {
+   "id": "M27 (NGC 6853)",
+   "names": [
+    "M27 (NGC 6853)",
+    "M 27",
+    "NGC 6853",
+    "Dumbbell Nebula (아령 성운)"
+   ],
+   "nameKo": "아령 성운 M27 (NGC 6853)",
+   "type": "messier",
+   "constellation": "Vul",
+   "raDeg": 299.9015,
+   "decDeg": 22.7211,
+   "radiusArcmin": 4,
+   "vmag": 7.5
+  },
+  {
+   "id": "M13 (NGC 6205)",
+   "names": [
+    "M13 (NGC 6205)",
+    "M 13",
+    "NGC 6205",
+    "Hercules Globular Cluster (헤르쿨레스 구상성단)"
+   ],
+   "nameKo": "헤르쿨레스 대성단 M13 (NGC 6205)",
+   "type": "messier",
+   "constellation": "Her",
+   "raDeg": 250.4218,
+   "decDeg": 36.4599,
+   "radiusArcmin": 10,
+   "vmag": 5.8
+  },
+  {
+   "id": "M8 (NGC 6523)",
+   "names": [
+    "M8 (NGC 6523)",
+    "M 8",
+    "NGC 6523",
+    "Lagoon Nebula (석호 성운)"
+   ],
+   "nameKo": "석호 성운 M8 (NGC 6523)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 270.92,
+   "decDeg": -24.38,
+   "radiusArcmin": 45,
+   "vmag": 6
+  },
+  {
+   "id": "M20 (NGC 6514)",
+   "names": [
+    "M20 (NGC 6514)",
+    "M 20",
+    "NGC 6514",
+    "Trifid Nebula (삼열 성운)"
+   ],
+   "nameKo": "삼열 성운 M20 (NGC 6514)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 270.66,
+   "decDeg": -23.03,
+   "radiusArcmin": 14,
+   "vmag": 6.3
+  },
+  {
+   "id": "M16 (NGC 6611)",
+   "names": [
+    "M16 (NGC 6611)",
+    "M 16",
+    "NGC 6611",
+    "Eagle Nebula (독수리 성운)"
+   ],
+   "nameKo": "독수리 성운 M16 (NGC 6611)",
+   "type": "messier",
+   "constellation": "Ser",
+   "raDeg": 274.7,
+   "decDeg": -13.81,
+   "radiusArcmin": 15,
+   "vmag": 6
+  },
+  {
+   "id": "M17 (NGC 6618)",
+   "names": [
+    "M17 (NGC 6618)",
+    "M 17",
+    "NGC 6618",
+    "Omega Nebula (오메가 성운 / 백조 성운)"
+   ],
+   "nameKo": "오메가 성운 M17 (NGC 6618)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 275.2,
+   "decDeg": -16.18,
+   "radiusArcmin": 18,
+   "vmag": 6
+  },
+  {
+   "id": "C50 (NGC 2244)",
+   "names": [
+    "C50 (NGC 2244)",
+    "NGC 2244",
+    "NGC 2239",
+    "Caldwell 50 (Rosette Cluster / 장미 성단)"
+   ],
+   "nameKo": "장미 성단 C50 (NGC 2244)",
+   "type": "ngc",
+   "constellation": "Mon",
+   "raDeg": 97.9813,
+   "decDeg": 4.9429,
+   "radiusArcmin": 12,
+   "vmag": 4.8
+  },
+  {
+   "id": "C49 (NGC 2237)",
+   "names": [
+    "C49 (NGC 2237)",
+    "NGC 2237",
+    "Rosette Nebula (장미 성운)"
+   ],
+   "nameKo": "장미 성운 C49 (NGC 2237)",
+   "type": "ngc",
+   "constellation": "Mon",
+   "raDeg": 97.98,
+   "decDeg": 4.95,
+   "radiusArcmin": 40,
+   "vmag": 6
+  },
+  {
+   "id": "M44 (NGC 2632)",
+   "names": [
+    "M44 (NGC 2632)",
+    "M 44",
+    "NGC 2632",
+    "Beehive Cluster (프레세페 성단 / 벌집 성단)"
+   ],
+   "nameKo": "프레세페 성단 M44 (NGC 2632)",
+   "type": "messier",
+   "constellation": "Cnc",
+   "raDeg": 130.1,
+   "decDeg": 19.67,
+   "radiusArcmin": 47,
+   "vmag": 3.7
+  },
+  {
+   "id": "M36 (NGC 1960)",
+   "names": [
+    "M36 (NGC 1960)",
+    "M 36",
+    "NGC 1960",
+    "Pinwheel Cluster (마차부자리 M36 산개성단)"
+   ],
+   "nameKo": "M36 산개성단 (NGC 1960)",
+   "type": "messier",
+   "constellation": "Aur",
+   "raDeg": 84.0842,
+   "decDeg": 34.135,
+   "radiusArcmin": 10,
+   "vmag": 6
+  },
+  {
+   "id": "M37 (NGC 2099)",
+   "names": [
+    "M37 (NGC 2099)",
+    "M 37",
+    "NGC 2099",
+    "Salt and Pepper Cluster (마차부자리 M37 산개성단)"
+   ],
+   "nameKo": "M37 산개성단 (NGC 2099)",
+   "type": "messier",
+   "constellation": "Aur",
+   "raDeg": 88.074,
+   "decDeg": 32.553,
+   "radiusArcmin": 12,
+   "vmag": 5.6
+  },
+  {
+   "id": "M38 (NGC 1912)",
+   "names": [
+    "M38 (NGC 1912)",
+    "M 38",
+    "NGC 1912",
+    "Starfish Cluster (마차부자리 M38 산개성단)"
+   ],
+   "nameKo": "M38 산개성단 (NGC 1912)",
+   "type": "messier",
+   "constellation": "Aur",
+   "raDeg": 82.167,
+   "decDeg": 35.848,
+   "radiusArcmin": 10.5,
+   "vmag": 6.4
+  },
+  {
+   "id": "M35 (NGC 2168)",
+   "names": [
+    "M35 (NGC 2168)",
+    "M 35",
+    "NGC 2168",
+    "쌍둥이자리 M35 산개성단"
+   ],
+   "nameKo": "M35 산개성단 (NGC 2168)",
+   "type": "messier",
+   "constellation": "Gem",
+   "raDeg": 92.225,
+   "decDeg": 24.333,
+   "radiusArcmin": 14,
+   "vmag": 5.1
+  },
+  {
+   "id": "M103 (NGC 581)",
+   "names": [
+    "M103 (NGC 581)",
+    "M 103",
+    "NGC 581",
+    "카시오페이아자리 M103 산개성단"
+   ],
+   "nameKo": "M103 산개성단 (NGC 581)",
+   "type": "messier",
+   "constellation": "Cas",
+   "raDeg": 23.34,
+   "decDeg": 60.658,
+   "radiusArcmin": 6,
+   "vmag": 7.4
+  },
+  {
+   "id": "C13 (NGC 457)",
+   "names": [
+    "C13 (NGC 457)",
+    "NGC 457",
+    "Owl Cluster (올빼미 성단 / ET 성단)"
+   ],
+   "nameKo": "올빼미 성단 C13 (NGC 457)",
+   "type": "ngc",
+   "constellation": "Cas",
+   "raDeg": 19.88,
+   "decDeg": 58.29,
+   "radiusArcmin": 10,
+   "vmag": 6.4
+  },
+  {
+   "id": "M11 (NGC 6705)",
+   "names": [
+    "M11 (NGC 6705)",
+    "M 11",
+    "NGC 6705",
+    "Wild Duck Cluster (야생오리 성단)"
+   ],
+   "nameKo": "야생오리 성단 M11 (NGC 6705)",
+   "type": "messier",
+   "constellation": "Sct",
+   "raDeg": 282.77,
+   "decDeg": -6.27,
+   "radiusArcmin": 7,
+   "vmag": 5.8
+  },
+  {
+   "id": "M104 (NGC 4594)",
+   "names": [
+    "M104 (NGC 4594)",
+    "M 104",
+    "NGC 4594",
+    "Sombrero Galaxy (솜브레로 은하)"
+   ],
+   "nameKo": "솜브레로 은하 M104 (NGC 4594)",
+   "type": "messier",
+   "constellation": "Vir",
+   "raDeg": 189.9976,
+   "decDeg": -11.6231,
+   "radiusArcmin": 4.5,
+   "vmag": 8
+  },
+  {
+   "id": "M65 (NGC 3623)",
+   "names": [
+    "M65 (NGC 3623)",
+    "M 65",
+    "NGC 3623",
+    "Leo Triplet"
+   ],
+   "nameKo": "사자자리 삼중은하 M65 (NGC 3623)",
+   "type": "messier",
+   "constellation": "Leo",
+   "raDeg": 169.733,
+   "decDeg": 13.092,
+   "radiusArcmin": 4.5,
+   "vmag": 9.3
+  },
+  {
+   "id": "M66 (NGC 3627)",
+   "names": [
+    "M66 (NGC 3627)",
+    "M 66",
+    "NGC 3627",
+    "Leo Triplet"
+   ],
+   "nameKo": "사자자리 삼중은하 M66 (NGC 3627)",
+   "type": "messier",
+   "constellation": "Leo",
+   "raDeg": 170.062,
+   "decDeg": 12.992,
+   "radiusArcmin": 4.5,
+   "vmag": 8.9
+  },
+  {
+   "id": "C30 (NGC 7331)",
+   "names": [
+    "C30 (NGC 7331)",
+    "NGC 7331",
+    "Caldwell 30 (Deer Lick Galaxy / 사슴핥기 은하)"
+   ],
+   "nameKo": "사슴핥기 은하 C30 (NGC 7331)",
+   "type": "ngc",
+   "constellation": "Peg",
+   "raDeg": 339.2669,
+   "decDeg": 34.4158,
+   "radiusArcmin": 4.6,
+   "vmag": 9.5
+  },
+  {
+   "id": "NGC 7318 (Stephan's Quintet)",
+   "names": [
+    "NGC 7318 (Stephan's Quintet)",
+    "NGC 7318",
+    "NGC 7319",
+    "NGC 7320",
+    "스테판의 오중주 (Stephan's Quintet / HCG 92)"
+   ],
+   "nameKo": "스테판의 오중주 (NGC 7317–7320)",
+   "type": "ngc",
+   "constellation": "Peg",
+   "raDeg": 338.999,
+   "decDeg": 33.965,
+   "radiusArcmin": 2.2,
+   "vmag": 12.6
+  },
+  {
+   "id": "NGC 7315",
+   "names": [
+    "NGC 7315"
+   ],
+   "nameKo": "NGC 7315 타원은하",
+   "type": "ngc",
+   "constellation": "Peg",
+   "raDeg": 338.885,
+   "decDeg": 34.8034,
+   "radiusArcmin": 1,
+   "vmag": 12.5
+  },
+  {
+   "id": "NGC 7335",
+   "names": [
+    "NGC 7335"
+   ],
+   "nameKo": "NGC 7335 렌즈상은하",
+   "type": "ngc",
+   "constellation": "Peg",
+   "raDeg": 339.3193,
+   "decDeg": 34.4481,
+   "radiusArcmin": 0.9,
+   "vmag": 13.4
+  },
+  {
+   "id": "M4 (NGC 6121)",
+   "names": [
+    "M4 (NGC 6121)",
+    "NGC 6121",
+    "M 4",
+    "전갈자리 M4 구상성단"
+   ],
+   "nameKo": "M4 구상성단 (NGC 6121)",
+   "type": "messier",
+   "constellation": "Sco",
+   "raDeg": 245.8968,
+   "decDeg": -26.5257,
+   "radiusArcmin": 14,
+   "vmag": 5.6
+  },
+  {
+   "id": "NGC 6144",
+   "names": [
+    "NGC 6144"
+   ],
+   "nameKo": "NGC 6144 구상성단",
+   "type": "ngc",
+   "constellation": "Sco",
+   "raDeg": 246.8078,
+   "decDeg": -26.0235,
+   "radiusArcmin": 3.3,
+   "vmag": 9
+  },
+  {
+   "id": "C12 (NGC 6946)",
+   "names": [
+    "C12 (NGC 6946)",
+    "NGC 6946",
+    "Fireworks Galaxy (폭죽 은하)"
+   ],
+   "nameKo": "폭죽 은하 C12 (NGC 6946)",
+   "type": "ngc",
+   "constellation": "Cep",
+   "raDeg": 308.718,
+   "decDeg": 60.1539,
+   "radiusArcmin": 5.7,
+   "vmag": 9.6
+  },
+  {
+   "id": "NGC 604",
+   "names": [
+    "NGC 604",
+    "M33 거대 HII 발광성운 (NGC 604)"
+   ],
+   "nameKo": "NGC 604 발광성운 (M33)",
+   "type": "ngc",
+   "constellation": "Tri",
+   "raDeg": 23.6334,
+   "decDeg": 30.785,
+   "radiusArcmin": 1.9,
+   "vmag": 12
+  },
+  {
+   "id": "NGC 595",
+   "names": [
+    "NGC 595",
+    "M33 HII 발광성운 (NGC 595)"
+   ],
+   "nameKo": "NGC 595 발광성운 (M33)",
+   "type": "ngc",
+   "constellation": "Tri",
+   "raDeg": 23.3888,
+   "decDeg": 30.6922,
+   "radiusArcmin": 1.5,
+   "vmag": 13.1
+  },
+  {
+   "id": "NGC 592",
+   "names": [
+    "NGC 592"
+   ],
+   "nameKo": "NGC 592 성운 (M33)",
+   "type": "ngc",
+   "constellation": "Tri",
+   "raDeg": 23.31,
+   "decDeg": 30.6461,
+   "radiusArcmin": 0.9,
+   "vmag": 13
+  },
+  {
+   "id": "NGC 588",
+   "names": [
+    "NGC 588"
+   ],
+   "nameKo": "NGC 588 성운 (M33)",
+   "type": "ngc",
+   "constellation": "Tri",
+   "raDeg": 23.1942,
+   "decDeg": 30.6494,
+   "radiusArcmin": 0.9,
+   "vmag": 13.5
+  },
+  {
+   "id": "M39 (NGC 7092)",
+   "names": [
+    "M39 (NGC 7092)",
+    "NGC 7092",
+    "M 39",
+    "백조자리 M39 산개성단"
+   ],
+   "nameKo": "M39 산개성단 (NGC 7092)",
+   "type": "messier",
+   "constellation": "Cyg",
+   "raDeg": 322.9583,
+   "decDeg": 48.4333,
+   "radiusArcmin": 15.5,
+   "vmag": 4.6
+  },
+  {
+   "id": "C19 (IC 5146)",
+   "names": [
+    "C19 (IC 5146)",
+    "IC 5146",
+    "Cocoon Nebula (고치 성운)"
+   ],
+   "nameKo": "고치 성운 C19 (IC 5146)",
+   "type": "ic",
+   "constellation": "Cyg",
+   "raDeg": 328.3708,
+   "decDeg": 47.2667,
+   "radiusArcmin": 6,
+   "vmag": 7.2
+  },
+  {
+   "id": "M29 (NGC 6913)",
+   "names": [
+    "M29 (NGC 6913)",
+    "NGC 6913",
+    "M 29",
+    "Cooling Tower Cluster"
+   ],
+   "nameKo": "M29 산개성단 (NGC 6913)",
+   "type": "messier",
+   "constellation": "Cyg",
+   "raDeg": 305.9833,
+   "decDeg": 38.5167,
+   "radiusArcmin": 3.5,
+   "vmag": 6.6
+  },
+  {
+   "id": "M2 (NGC 7089)",
+   "names": [
+    "M2 (NGC 7089)",
+    "NGC 7089",
+    "M 2"
+   ],
+   "nameKo": "M2 구상성단 (NGC 7089)",
+   "type": "messier",
+   "constellation": "Aqr",
+   "raDeg": 323.3625,
+   "decDeg": -0.8233,
+   "radiusArcmin": 8,
+   "vmag": 6.3
+  },
+  {
+   "id": "M5 (NGC 5904)",
+   "names": [
+    "M5 (NGC 5904)",
+    "NGC 5904",
+    "M 5"
+   ],
+   "nameKo": "M5 구상성단 (NGC 5904)",
+   "type": "messier",
+   "constellation": "Ser",
+   "raDeg": 229.6384,
+   "decDeg": 2.081,
+   "radiusArcmin": 11.5,
+   "vmag": 5.7
+  },
+  {
+   "id": "M6 (NGC 6405)",
+   "names": [
+    "M6 (NGC 6405)",
+    "NGC 6405",
+    "M 6",
+    "Butterfly Cluster (나비 성단)"
+   ],
+   "nameKo": "나비 성단 M6 (NGC 6405)",
+   "type": "messier",
+   "constellation": "Sco",
+   "raDeg": 265.0833,
+   "decDeg": -32.2167,
+   "radiusArcmin": 12.5,
+   "vmag": 4.2
+  },
+  {
+   "id": "M7 (NGC 6475)",
+   "names": [
+    "M7 (NGC 6475)",
+    "NGC 6475",
+    "M 7",
+    "Ptolemy Cluster (프톨레마이오스 성단)"
+   ],
+   "nameKo": "프톨레마이오스 성단 M7 (NGC 6475)",
+   "type": "messier",
+   "constellation": "Sco",
+   "raDeg": 268.4625,
+   "decDeg": -34.7933,
+   "radiusArcmin": 40,
+   "vmag": 3.3
+  },
+  {
+   "id": "M9 (NGC 6333)",
+   "names": [
+    "M9 (NGC 6333)",
+    "NGC 6333",
+    "M 9"
+   ],
+   "nameKo": "M9 구상성단 (NGC 6333)",
+   "type": "messier",
+   "constellation": "Oph",
+   "raDeg": 259.7991,
+   "decDeg": -18.5163,
+   "radiusArcmin": 6,
+   "vmag": 7.7
+  },
+  {
+   "id": "M10 (NGC 6254)",
+   "names": [
+    "M10 (NGC 6254)",
+    "NGC 6254",
+    "M 10"
+   ],
+   "nameKo": "M10 구상성단 (NGC 6254)",
+   "type": "messier",
+   "constellation": "Oph",
+   "raDeg": 254.2877,
+   "decDeg": -4.1003,
+   "radiusArcmin": 10,
+   "vmag": 6.6
+  },
+  {
+   "id": "M12 (NGC 6218)",
+   "names": [
+    "M12 (NGC 6218)",
+    "NGC 6218",
+    "M 12"
+   ],
+   "nameKo": "M12 구상성단 (NGC 6218)",
+   "type": "messier",
+   "constellation": "Oph",
+   "raDeg": 251.8091,
+   "decDeg": -1.9485,
+   "radiusArcmin": 8,
+   "vmag": 6.7
+  },
+  {
+   "id": "M14 (NGC 6402)",
+   "names": [
+    "M14 (NGC 6402)",
+    "NGC 6402",
+    "M 14"
+   ],
+   "nameKo": "M14 구상성단 (NGC 6402)",
+   "type": "messier",
+   "constellation": "Oph",
+   "raDeg": 264.4004,
+   "decDeg": -3.2459,
+   "radiusArcmin": 5.5,
+   "vmag": 7.6
+  },
+  {
+   "id": "M15 (NGC 7078)",
+   "names": [
+    "M15 (NGC 7078)",
+    "NGC 7078",
+    "M 15",
+    "Great Pegasus Cluster"
+   ],
+   "nameKo": "페가수스 대성단 M15 (NGC 7078)",
+   "type": "messier",
+   "constellation": "Peg",
+   "raDeg": 322.493,
+   "decDeg": 12.167,
+   "radiusArcmin": 9,
+   "vmag": 6.2
+  },
+  {
+   "id": "M18 (NGC 6613)",
+   "names": [
+    "M18 (NGC 6613)",
+    "NGC 6613",
+    "M 18"
+   ],
+   "nameKo": "M18 산개성단 (NGC 6613)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 274.9875,
+   "decDeg": -17.1317,
+   "radiusArcmin": 4.5,
+   "vmag": 6.9
+  },
+  {
+   "id": "M19 (NGC 6273)",
+   "names": [
+    "M19 (NGC 6273)",
+    "NGC 6273",
+    "M 19"
+   ],
+   "nameKo": "M19 구상성단 (NGC 6273)",
+   "type": "messier",
+   "constellation": "Oph",
+   "raDeg": 255.657,
+   "decDeg": -26.2679,
+   "radiusArcmin": 8.5,
+   "vmag": 6.8
+  },
+  {
+   "id": "M21 (NGC 6531)",
+   "names": [
+    "M21 (NGC 6531)",
+    "NGC 6531",
+    "M 21"
+   ],
+   "nameKo": "M21 산개성단 (NGC 6531)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 271.1583,
+   "decDeg": -22.5,
+   "radiusArcmin": 6.5,
+   "vmag": 5.9
+  },
+  {
+   "id": "M22 (NGC 6656)",
+   "names": [
+    "M22 (NGC 6656)",
+    "NGC 6656",
+    "M 22",
+    "Sagittarius Cluster"
+   ],
+   "nameKo": "궁수자리 대성단 M22 (NGC 6656)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 279.0998,
+   "decDeg": -23.9047,
+   "radiusArcmin": 16,
+   "vmag": 5.1
+  },
+  {
+   "id": "M23 (NGC 6494)",
+   "names": [
+    "M23 (NGC 6494)",
+    "NGC 6494",
+    "M 23"
+   ],
+   "nameKo": "M23 산개성단 (NGC 6494)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 269.2667,
+   "decDeg": -18.985,
+   "radiusArcmin": 13.5,
+   "vmag": 5.5
+  },
+  {
+   "id": "M24 (IC 4715)",
+   "names": [
+    "M24 (IC 4715)",
+    "IC 4715",
+    "M 24",
+    "Sagittarius Star Cloud"
+   ],
+   "nameKo": "궁수자리 항성구름 M24 (IC 4715)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 274.225,
+   "decDeg": -18.55,
+   "radiusArcmin": 45,
+   "vmag": 4.6
+  },
+  {
+   "id": "M25 (IC 4725)",
+   "names": [
+    "M25 (IC 4725)",
+    "IC 4725",
+    "M 25"
+   ],
+   "nameKo": "M25 산개성단 (IC 4725)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 277.925,
+   "decDeg": -19.1167,
+   "radiusArcmin": 16,
+   "vmag": 4.6
+  },
+  {
+   "id": "M26 (NGC 6694)",
+   "names": [
+    "M26 (NGC 6694)",
+    "NGC 6694",
+    "M 26"
+   ],
+   "nameKo": "M26 산개성단 (NGC 6694)",
+   "type": "messier",
+   "constellation": "Sct",
+   "raDeg": 281.3208,
+   "decDeg": -9.3833,
+   "radiusArcmin": 7.5,
+   "vmag": 8
+  },
+  {
+   "id": "M28 (NGC 6626)",
+   "names": [
+    "M28 (NGC 6626)",
+    "NGC 6626",
+    "M 28"
+   ],
+   "nameKo": "M28 구상성단 (NGC 6626)",
+   "type": "messier",
+   "constellation": "Sgr",
+   "raDeg": 276.1367,
+   "decDeg": -24.8698,
+   "radiusArcmin": 5.6,
+   "vmag": 6.8
+  },
+  {
+   "id": "M30 (NGC 7099)",
+   "names": [
+    "M30 (NGC 7099)",
+    "NGC 7099",
+    "M 30"
+   ],
+   "nameKo": "M30 구상성단 (NGC 7099)",
+   "type": "messier",
+   "constellation": "Cap",
+   "raDeg": 325.0922,
+   "decDeg": -23.1799,
+   "radiusArcmin": 6,
+   "vmag": 7.2
+  },
+  {
+   "id": "M41 (NGC 2287)",
+   "names": [
+    "M41 (NGC 2287)",
+    "NGC 2287",
+    "M 41"
+   ],
+   "nameKo": "M41 산개성단 (NGC 2287)",
+   "type": "messier",
+   "constellation": "CMa",
+   "raDeg": 101.5042,
+   "decDeg": -20.7617,
+   "radiusArcmin": 19,
+   "vmag": 4.5
+  },
+  {
+   "id": "M46 (NGC 2437)",
+   "names": [
+    "M46 (NGC 2437)",
+    "NGC 2437",
+    "M 46"
+   ],
+   "nameKo": "M46 산개성단 (NGC 2437)",
+   "type": "messier",
+   "constellation": "Pup",
+   "raDeg": 115.4417,
+   "decDeg": -14.81,
+   "radiusArcmin": 13.5,
+   "vmag": 6.1
+  },
+  {
+   "id": "M47 (NGC 2422)",
+   "names": [
+    "M47 (NGC 2422)",
+    "NGC 2422",
+    "M 47"
+   ],
+   "nameKo": "M47 산개성단 (NGC 2422)",
+   "type": "messier",
+   "constellation": "Pup",
+   "raDeg": 114.1458,
+   "decDeg": -14.4833,
+   "radiusArcmin": 15,
+   "vmag": 4.2
+  },
+  {
+   "id": "M48 (NGC 2548)",
+   "names": [
+    "M48 (NGC 2548)",
+    "NGC 2548",
+    "M 48"
+   ],
+   "nameKo": "M48 산개성단 (NGC 2548)",
+   "type": "messier",
+   "constellation": "Hya",
+   "raDeg": 123.4292,
+   "decDeg": -5.75,
+   "radiusArcmin": 27,
+   "vmag": 5.8
+  },
+  {
+   "id": "M49 (NGC 4472)",
+   "names": [
+    "M49 (NGC 4472)",
+    "NGC 4472",
+    "M 49"
+   ],
+   "nameKo": "M49 타원은하 (NGC 4472)",
+   "type": "messier",
+   "constellation": "Vir",
+   "raDeg": 187.445,
+   "decDeg": 8.0004,
+   "radiusArcmin": 5.1,
+   "vmag": 8.4
+  },
+  {
+   "id": "M50 (NGC 2323)",
+   "names": [
+    "M50 (NGC 2323)",
+    "NGC 2323",
+    "M 50",
+    "Heart-Shaped Cluster"
+   ],
+   "nameKo": "M50 산개성단 (NGC 2323)",
+   "type": "messier",
+   "constellation": "Mon",
+   "raDeg": 105.6958,
+   "decDeg": -8.3378,
+   "radiusArcmin": 8,
+   "vmag": 5.9
+  },
+  {
+   "id": "M53 (NGC 5024)",
+   "names": [
+    "M53 (NGC 5024)",
+    "NGC 5024",
+    "M 53"
+   ],
+   "nameKo": "M53 구상성단 (NGC 5024)",
+   "type": "messier",
+   "constellation": "Com",
+   "raDeg": 198.2302,
+   "decDeg": 18.1682,
+   "radiusArcmin": 6.5,
+   "vmag": 7.6
+  },
+  {
+   "id": "M56 (NGC 6779)",
+   "names": [
+    "M56 (NGC 6779)",
+    "NGC 6779",
+    "M 56"
+   ],
+   "nameKo": "M56 구상성단 (NGC 6779)",
+   "type": "messier",
+   "constellation": "Lyr",
+   "raDeg": 289.1482,
+   "decDeg": 30.1835,
+   "radiusArcmin": 4.4,
+   "vmag": 8.3
+  },
+  {
+   "id": "M63 (NGC 5055)",
+   "names": [
+    "M63 (NGC 5055)",
+    "NGC 5055",
+    "M 63",
+    "Sunflower Galaxy (해바라기 은하)"
+   ],
+   "nameKo": "해바라기 은하 M63 (NGC 5055)",
+   "type": "messier",
+   "constellation": "CVn",
+   "raDeg": 198.9555,
+   "decDeg": 42.0293,
+   "radiusArcmin": 6.3,
+   "vmag": 8.6
+  },
+  {
+   "id": "M64 (NGC 4826)",
+   "names": [
+    "M64 (NGC 4826)",
+    "NGC 4826",
+    "M 64",
+    "Black Eye Galaxy (검은눈 은하)"
+   ],
+   "nameKo": "검은눈 은하 M64 (NGC 4826)",
+   "type": "messier",
+   "constellation": "Com",
+   "raDeg": 194.1821,
+   "decDeg": 21.6827,
+   "radiusArcmin": 5,
+   "vmag": 8.5
+  },
+  {
+   "id": "M67 (NGC 2682)",
+   "names": [
+    "M67 (NGC 2682)",
+    "NGC 2682",
+    "M 67",
+    "King Cobra Cluster"
+   ],
+   "nameKo": "M67 산개성단 (NGC 2682)",
+   "type": "messier",
+   "constellation": "Cnc",
+   "raDeg": 132.825,
+   "decDeg": 11.8,
+   "radiusArcmin": 15,
+   "vmag": 6.1
+  },
+  {
+   "id": "M71 (NGC 6838)",
+   "names": [
+    "M71 (NGC 6838)",
+    "NGC 6838",
+    "M 71"
+   ],
+   "nameKo": "M71 구상성단 (NGC 6838)",
+   "type": "messier",
+   "constellation": "Sge",
+   "raDeg": 298.4437,
+   "decDeg": 18.7792,
+   "radiusArcmin": 3.6,
+   "vmag": 8.2
+  },
+  {
+   "id": "M76 (NGC 650)",
+   "names": [
+    "M76 (NGC 650)",
+    "NGC 650",
+    "NGC 651",
+    "M 76",
+    "Little Dumbbell Nebula (작은 아령 성운)"
+   ],
+   "nameKo": "작은 아령 성운 M76 (NGC 650)",
+   "type": "messier",
+   "constellation": "Per",
+   "raDeg": 25.5819,
+   "decDeg": 51.5754,
+   "radiusArcmin": 2.3,
+   "vmag": 10.1
+  },
+  {
+   "id": "M77 (NGC 1068)",
+   "names": [
+    "M77 (NGC 1068)",
+    "NGC 1068",
+    "M 77",
+    "Cetus A"
+   ],
+   "nameKo": "M77 나선은하 (NGC 1068)",
+   "type": "messier",
+   "constellation": "Cet",
+   "raDeg": 40.6696,
+   "decDeg": -0.0133,
+   "radiusArcmin": 3.5,
+   "vmag": 8.9
+  },
+  {
+   "id": "M79 (NGC 1904)",
+   "names": [
+    "M79 (NGC 1904)",
+    "NGC 1904",
+    "M 79"
+   ],
+   "nameKo": "M79 구상성단 (NGC 1904)",
+   "type": "messier",
+   "constellation": "Lep",
+   "raDeg": 81.0441,
+   "decDeg": -24.5242,
+   "radiusArcmin": 4.8,
+   "vmag": 7.7
+  },
+  {
+   "id": "M83 (NGC 5236)",
+   "names": [
+    "M83 (NGC 5236)",
+    "NGC 5236",
+    "M 83",
+    "Southern Pinwheel Galaxy (남쪽 바람개비 은하)"
+   ],
+   "nameKo": "남쪽 바람개비 은하 M83 (NGC 5236)",
+   "type": "messier",
+   "constellation": "Hya",
+   "raDeg": 204.2538,
+   "decDeg": -29.8658,
+   "radiusArcmin": 6.5,
+   "vmag": 7.5
+  },
+  {
+   "id": "M84 (NGC 4374)",
+   "names": [
+    "M84 (NGC 4374)",
+    "NGC 4374",
+    "M 84"
+   ],
+   "nameKo": "M84 렌즈상은하 (NGC 4374)",
+   "type": "messier",
+   "constellation": "Vir",
+   "raDeg": 186.2656,
+   "decDeg": 12.887,
+   "radiusArcmin": 3.2,
+   "vmag": 9.1
+  },
+  {
+   "id": "M86 (NGC 4406)",
+   "names": [
+    "M86 (NGC 4406)",
+    "NGC 4406",
+    "M 86"
+   ],
+   "nameKo": "M86 렌즈상은하 (NGC 4406)",
+   "type": "messier",
+   "constellation": "Vir",
+   "raDeg": 186.5492,
+   "decDeg": 12.946,
+   "radiusArcmin": 4.5,
+   "vmag": 8.9
+  },
+  {
+   "id": "M87 (NGC 4486)",
+   "names": [
+    "M87 (NGC 4486)",
+    "NGC 4486",
+    "M 87",
+    "Virgo A (처녀자리 A 은하)"
+   ],
+   "nameKo": "처녀자리 A 은하 M87 (NGC 4486)",
+   "type": "messier",
+   "constellation": "Vir",
+   "raDeg": 187.7059,
+   "decDeg": 12.3911,
+   "radiusArcmin": 4.2,
+   "vmag": 8.6
+  },
+  {
+   "id": "M92 (NGC 6341)",
+   "names": [
+    "M92 (NGC 6341)",
+    "NGC 6341",
+    "M 92"
+   ],
+   "nameKo": "M92 구상성단 (NGC 6341)",
+   "type": "messier",
+   "constellation": "Her",
+   "raDeg": 259.2808,
+   "decDeg": 43.1359,
+   "radiusArcmin": 7,
+   "vmag": 6.4
+  },
+  {
+   "id": "M93 (NGC 2447)",
+   "names": [
+    "M93 (NGC 2447)",
+    "NGC 2447",
+    "M 93"
+   ],
+   "nameKo": "M93 산개성단 (NGC 2447)",
+   "type": "messier",
+   "constellation": "Pup",
+   "raDeg": 116.1417,
+   "decDeg": -23.8567,
+   "radiusArcmin": 11,
+   "vmag": 6
+  },
+  {
+   "id": "M94 (NGC 4736)",
+   "names": [
+    "M94 (NGC 4736)",
+    "NGC 4736",
+    "M 94",
+    "Cat's Eye Galaxy (고양이 눈 은하)"
+   ],
+   "nameKo": "고양이 눈 은하 M94 (NGC 4736)",
+   "type": "messier",
+   "constellation": "CVn",
+   "raDeg": 192.7211,
+   "decDeg": 41.1202,
+   "radiusArcmin": 5.6,
+   "vmag": 8.2
+  },
+  {
+   "id": "M95 (NGC 3351)",
+   "names": [
+    "M95 (NGC 3351)",
+    "NGC 3351",
+    "M 95"
+   ],
+   "nameKo": "M95 막대나선은하 (NGC 3351)",
+   "type": "messier",
+   "constellation": "Leo",
+   "raDeg": 160.9905,
+   "decDeg": 11.7037,
+   "radiusArcmin": 3.7,
+   "vmag": 9.7
+  },
+  {
+   "id": "M96 (NGC 3368)",
+   "names": [
+    "M96 (NGC 3368)",
+    "NGC 3368",
+    "M 96"
+   ],
+   "nameKo": "M96 나선은하 (NGC 3368)",
+   "type": "messier",
+   "constellation": "Leo",
+   "raDeg": 161.6906,
+   "decDeg": 11.8199,
+   "radiusArcmin": 3.8,
+   "vmag": 9.2
+  },
+  {
+   "id": "M97 (NGC 3587)",
+   "names": [
+    "M97 (NGC 3587)",
+    "NGC 3587",
+    "M 97",
+    "Owl Nebula (부엉이 성운)"
+   ],
+   "nameKo": "부엉이 성운 M97 (NGC 3587)",
+   "type": "messier",
+   "constellation": "UMa",
+   "raDeg": 168.6988,
+   "decDeg": 55.019,
+   "radiusArcmin": 1.7,
+   "vmag": 9.9
+  },
+  {
+   "id": "M105 (NGC 3379)",
+   "names": [
+    "M105 (NGC 3379)",
+    "NGC 3379",
+    "M 105"
+   ],
+   "nameKo": "M105 타원은하 (NGC 3379)",
+   "type": "messier",
+   "constellation": "Leo",
+   "raDeg": 161.9567,
+   "decDeg": 12.5816,
+   "radiusArcmin": 2.7,
+   "vmag": 9.3
+  },
+  {
+   "id": "M106 (NGC 4258)",
+   "names": [
+    "M106 (NGC 4258)",
+    "NGC 4258",
+    "M 106"
+   ],
+   "nameKo": "M106 나선은하 (NGC 4258)",
+   "type": "messier",
+   "constellation": "CVn",
+   "raDeg": 184.7396,
+   "decDeg": 47.3037,
+   "radiusArcmin": 9.3,
+   "vmag": 8.4
+  },
+  {
+   "id": "M108 (NGC 3556)",
+   "names": [
+    "M108 (NGC 3556)",
+    "NGC 3556",
+    "M 108",
+    "Surfboard Galaxy"
+   ],
+   "nameKo": "서프보드 은하 M108 (NGC 3556)",
+   "type": "messier",
+   "constellation": "UMa",
+   "raDeg": 167.879,
+   "decDeg": 55.6741,
+   "radiusArcmin": 4.3,
+   "vmag": 10
+  },
+  {
+   "id": "M109 (NGC 3992)",
+   "names": [
+    "M109 (NGC 3992)",
+    "NGC 3992",
+    "M 109"
+   ],
+   "nameKo": "M109 막대나선은하 (NGC 3992)",
+   "type": "messier",
+   "constellation": "UMa",
+   "raDeg": 179.4,
+   "decDeg": 53.3745,
+   "radiusArcmin": 3.8,
+   "vmag": 9.8
+  },
+  {
+   "id": "NGC 3628",
+   "names": [
+    "NGC 3628",
+    "Hamburger Galaxy (햄버거 은하)"
+   ],
+   "nameKo": "햄버거 은하 (NGC 3628)",
+   "type": "ngc",
+   "constellation": "Leo",
+   "raDeg": 170.0709,
+   "decDeg": 13.5895,
+   "radiusArcmin": 7.4,
+   "vmag": 9.5
+  },
+  {
+   "id": "C32 (NGC 4631)",
+   "names": [
+    "C32 (NGC 4631)",
+    "NGC 4631",
+    "Whale Galaxy (고래 은하)"
+   ],
+   "nameKo": "고래 은하 C32 (NGC 4631)",
+   "type": "ngc",
+   "constellation": "CVn",
+   "raDeg": 190.5334,
+   "decDeg": 32.5415,
+   "radiusArcmin": 7.7,
+   "vmag": 9.2
+  },
+  {
+   "id": "C38 (NGC 4565)",
+   "names": [
+    "C38 (NGC 4565)",
+    "NGC 4565",
+    "Needle Galaxy (바늘 은하)"
+   ],
+   "nameKo": "바늘 은하 C38 (NGC 4565)",
+   "type": "ngc",
+   "constellation": "Com",
+   "raDeg": 189.0866,
+   "decDeg": 25.9877,
+   "radiusArcmin": 7.9,
+   "vmag": 9.6
+  },
+  {
+   "id": "C63 (NGC 7293)",
+   "names": [
+    "C63 (NGC 7293)",
+    "NGC 7293",
+    "Helix Nebula (나선 성운)"
+   ],
+   "nameKo": "나선 성운 C63 (NGC 7293)",
+   "type": "ngc",
+   "constellation": "Aqr",
+   "raDeg": 337.4106,
+   "decDeg": -20.8371,
+   "radiusArcmin": 12.5,
+   "vmag": 7.6
+  },
+  {
+   "id": "C65 (NGC 253)",
+   "names": [
+    "C65 (NGC 253)",
+    "NGC 253",
+    "Sculptor Galaxy (조각가자리 은하)"
+   ],
+   "nameKo": "조각가자리 은하 C65 (NGC 253)",
+   "type": "ngc",
+   "constellation": "Scl",
+   "raDeg": 11.888,
+   "decDeg": -25.2882,
+   "radiusArcmin": 13.8,
+   "vmag": 7.2
+  },
+  {
+   "id": "C77 (NGC 5128)",
+   "names": [
+    "C77 (NGC 5128)",
+    "NGC 5128",
+    "Centaurus A (센타우루스 A 은하)"
+   ],
+   "nameKo": "센타우루스 A 은하 C77 (NGC 5128)",
+   "type": "ngc",
+   "constellation": "Cen",
+   "raDeg": 201.3651,
+   "decDeg": -43.0191,
+   "radiusArcmin": 12.8,
+   "vmag": 6.8
+  },
+  {
+   "id": "C80 (NGC 5139)",
+   "names": [
+    "C80 (NGC 5139)",
+    "NGC 5139",
+    "Omega Centauri (오메가 센타우리)"
+   ],
+   "nameKo": "오메가 센타우리 C80 (NGC 5139)",
+   "type": "ngc",
+   "constellation": "Cen",
+   "raDeg": 201.697,
+   "decDeg": -47.4795,
+   "radiusArcmin": 18,
+   "vmag": 3.9
+  }
+ ]
+}

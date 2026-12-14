@@ -1,0 +1,115 @@
+{
+  "version": "20261214105439",
+  "generatedAt": "2026-12-13T12:13:19+00:00",
+  "sources": {
+    "stellarium": {
+      "url": "https://github.com/Stellarium/stellarium",
+      "commit": "817d8167dba5bae45ac768f18f30ea03a68d2a3c",
+      "license": "GPL-2.0-or-later"
+    },
+    "OpenNGC": {
+      "url": "https://github.com/mattiaverga/OpenNGC",
+      "commit": "be3cd6c5498806a2fbb2f7e0452ef802dbb02be0",
+      "license": "CC-BY-SA-4.0"
+    },
+    "HYG-Database": {
+      "url": "https://github.com/astronexus/HYG-Database",
+      "commit": "c7f7f883fe678cc7680169a50ccd7dcc49b060ce",
+      "license": "CC-BY-SA-4.0"
+    }
+  },
+  "counts": {
+    "dso": 20244,
+    "namedStars": 3443,
+    "hipHd": 98822,
+    "allskyStars": 561450,
+    "allskyQuads": 901950
+  },
+  "index": {
+    "allsky": {
+      "builtFrom": {
+        "starSource": "346d591809636b751c5753df7cb3c154bf5857888593d7992e1d9d416a98d8dc",
+        "lists": {
+          "objects/dso.json": "e4bfea68d44cd282b65c8ddeb97bfff6efb48130ebc5e9d9eee66d8af310be91",
+          "objects/featured_dso.json": "2d4945bf30222b0ad5a5e8cef4fc383734fdb137e66de002c20e9bc9bd93f4f0",
+          "stars/named_stars.json": "3d32f4cb5ad9eea7a14b95d19ed717d48f769f2ef8f9a72ae83ca33784e8e249",
+          "stars/hip_hd.json": "33736947285e4a4b56fbc22d12b9e5aeb98ba996248f6164d1ce1583fa961698",
+          "index/reference_fields.json": "c6e3f7a0eb776a6f88020bf002fd1a4cf0d45335cdf3d5c4b96d07e062631a26"
+        }
+      }
+    },
+    "gaiaFields": {
+      "refreshedFromVizieR": false
+    }
+  },
+  "files": {
+    "index/allsky/ids.00.bin": {
+      "sha256": "eb46aac398b71f447219d4d26ed27e46ec8ef164871b8c2a26ba5b656557f7fd",
+      "bytes": 4194304
+    },
+    "index/allsky/ids.01.bin": {
+      "sha256": "914409a93f57d79d40500a194e79c7a65e6ad8ce5a28e13253befb0b6c8c418f",
+      "bytes": 297296
+    },
+    "index/allsky/meta.json": {
+      "sha256": "e60730b354a941153a99b3d1aad204f7a57ef76e611c5dc981d2ce2e0dc715b8",
+      "bytes": 2768
+    },
+    "index/allsky/quads.00.bin": {
+      "sha256": "82113619360ecbfb0877316ef060440b9971702b9adc6999a6956ffeb0d9e419",
+      "bytes": 4194304
+    },
+    "index/allsky/quads.01.bin": {
+      "sha256": "4229a57fdb272dd7911a7da3106fec538e9011ae41c1718e5291e9438db89189",
+      "bytes": 4194304
+    },
+    "index/allsky/quads.02.bin": {
+      "sha256": "0748fb2c93b1a686e33d554e87f05eeb24468d59a61dee990a0412cb2b733ada",
+      "bytes": 4194304
+    },
+    "index/allsky/quads.03.bin": {
+      "sha256": "a245eedb224151f88c672bbbf85c243bdef34d6ab8983160836eddd5fcca3fe8",
+      "bytes": 1848288
+    },
+    "index/allsky/stars.00.bin": {
+      "sha256": "c2e07dad546a4daad4fb3722e4b704d8e1aa7959731d78cb2cbef019a249c074",
+      "bytes": 4194304
+    },
+    "index/allsky/stars.01.bin": {
+      "sha256": "a86f2c748e6e19eed6e9c05ee3cc95d859776ccc2a8ba012d6601f1d2131faf9",
+      "bytes": 4194304
+    },
+    "index/allsky/stars.02.bin": {
+      "sha256": "52c464c201195a26bc4914a736704f6f83c0d0ad49b3dd900a92c5e51d27e0a9",
+      "bytes": 594592
+    },
+    "index/gaia_dr3_deepsky_index.json": {
+      "sha256": "a6953d895ebe0968267fd2aa7ecce62c5fdf5e8592367e169e676662ee9cb04c",
+      "bytes": 887746
+    },
+    "index/reference_fields.json": {
+      "sha256": "c6e3f7a0eb776a6f88020bf002fd1a4cf0d45335cdf3d5c4b96d07e062631a26",
+      "bytes": 138532
+    },
+    "index/tycho2_wide_index.json": {
+      "sha256": "3f7902f433b174d073458898c07a371fc11c9621fde133c6d754a4c0c15762a0",
+      "bytes": 364329
+    },
+    "objects/dso.json": {
+      "sha256": "e4bfea68d44cd282b65c8ddeb97bfff6efb48130ebc5e9d9eee66d8af310be91",
+      "bytes": 1555263
+    },
+    "objects/featured_dso.json": {
+      "sha256": "2d4945bf30222b0ad5a5e8cef4fc383734fdb137e66de002c20e9bc9bd93f4f0",
+      "bytes": 40499
+    },
+    "stars/hip_hd.json": {
+      "sha256": "33736947285e4a4b56fbc22d12b9e5aeb98ba996248f6164d1ce1583fa961698",
+      "bytes": 1437342
+    },
+    "stars/named_stars.json": {
+      "sha256": "3d32f4cb5ad9eea7a14b95d19ed717d48f769f2ef8f9a72ae83ca33784e8e249",
+      "bytes": 532678
+    }
+  }
+}
