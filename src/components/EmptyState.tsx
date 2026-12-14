@@ -49,7 +49,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onStartUpload }) => {
                 </div>
               </div>
               <h1 className="text-xl sm:text-3xl font-black text-[#ffffff] tracking-tight drop-shadow">
-                천체 사진 성도 매칭 &amp; 정밀 좌표 분석
+                천체사진 위치 찾기 · 성도 맞추기
               </h1>
               <p className="text-xs sm:text-sm text-[#d9e0ec] max-w-xl mx-auto leading-relaxed">
                 밤하늘 성야 및 천체 사진을 입력하면 <strong className="text-[#98cdf8] font-bold">로컬 엔진</strong>을 통해 적경/적위 좌표를 추출하고, IAU 성도 및 별자리 연결선을 실시간으로 자동 매칭합니다.
