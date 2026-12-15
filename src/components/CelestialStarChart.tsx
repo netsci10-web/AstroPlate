@@ -1003,7 +1003,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
           img.crossOrigin = 'anonymous';
           img.onload = () => {
             try {
-              const k = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
+              const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
               const c = document.createElement('canvas');
               c.width = Math.max(1, Math.round(img.naturalWidth * k));
               c.height = Math.max(1, Math.round(img.naturalHeight * k));
@@ -1061,6 +1061,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     if (!showArchive) return [];
     return archiveEntries.map((e) => {
       const pts: { x: number; y: number }[] = [];
+      const sky: { ra: number; dec: number }[] = [];
       let broken = false;
       for (let i = 0; i < e.corners.length; i++) {
         const a = e.corners[i];
@@ -1070,16 +1071,27 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         if (dRa < -180) dRa += 360;
         for (let k = 0; k < 6; k++) {
           const t = k / 6;
-          const q = projector.project(a.ra + dRa * t, a.dec + (b.dec - a.dec) * t);
-          if (q) pts.push(q);
-          else broken = true;
+          const ra = a.ra + dRa * t;
+          const dec = a.dec + (b.dec - a.dec) * t;
+          const q = projector.project(ra, dec);
+          if (q) {
+            pts.push(q);
+            sky.push({ ra, dec });
+          } else broken = true;
         }
       }
-      // 화면 가장자리(경도 이음매)에 걸쳐 크게 찢어진 윤곽은 그리지 않는다
-      if (pts.length >= 3) {
-        const xs = pts.map((q) => q.x);
-        const ys = pts.map((q) => q.y);
-        if (Math.max(...xs) - Math.min(...xs) > width * 0.5 || Math.max(...ys) - Math.min(...ys) > height * 0.5) broken = true;
+      // 원통형 투영에서 경도 이음매(화면 좌우 끝)에 걸려 찢어진 윤곽만 뺀다:
+      // 이웃한 두 점의 화면 거리가 하늘 거리로 기대되는 값보다 훨씬 크면 이음매를 건넌 것이다.
+      // (예전에는 윤곽이 화면 절반보다 크면 뺐는데, 그러면 크게 확대했을 때 사진이 사라졌다)
+      if (projector.cylindrical && pts.length >= 3) {
+        for (let i = 0; i < pts.length && !broken; i++) {
+          const j = (i + 1) % pts.length;
+          let dRa = sky[j].ra - sky[i].ra;
+          if (dRa > 180) dRa -= 360;
+          if (dRa < -180) dRa += 360;
+          const expect = (Math.abs(dRa) + Math.abs(sky[j].dec - sky[i].dec)) / projector.degPerPx;
+          if (Math.hypot(pts[j].x - pts[i].x, pts[j].y - pts[i].y) > expect * 3 + 40) broken = true;
+        }
       }
       const center = projector.project(e.cal.ra, e.cal.dec);
       return { entry: e, pts: broken ? [] : pts, center };
