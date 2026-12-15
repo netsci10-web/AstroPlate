@@ -1362,7 +1362,24 @@ export default function App() {
               data={solvedData}
               archivedJobs={accountJobs}
               onOpenArchivedJob={(jobId) => {
-                loadJobData(jobId, undefined, true);
+                // 성도에서 누른 사진을 '현재 사진'으로 — 성도 탭에 그대로 머문다
+                void (async () => {
+                  const job = accountJobs.find((h) => String(h.jobId) === String(jobId));
+                  if (!job?.solvedData) {
+                    loadJobData(jobId, undefined, false);
+                    return;
+                  }
+                  const h = await hydrateHistoryItem(job);
+                  const sd = h.solvedData!;
+                  setSolvedData({
+                    ...sd,
+                    jobId: h.jobId,
+                    imageUrl: sd.imageUrl || h.imageUrl,
+                    rawImageUrl: sd.rawImageUrl || h.rawImageUrl,
+                    annotations: Array.isArray(sd.annotations) ? sd.annotations : [],
+                  });
+                  setActiveJobId(h.jobId);
+                })();
               }}
               onSelectConstellation={(code) => {
                 console.log('Selected constellation:', code);
