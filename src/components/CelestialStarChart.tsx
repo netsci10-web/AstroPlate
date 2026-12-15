@@ -30,7 +30,7 @@ import { SolvedAstroData } from '../types/astronomy';
 import { degToRA_HMS, degToDec_DMS, computeFieldCorners, angularSeparation as angularSeparationDeg } from '../utils/coordinateMath';
 import { IAU_CONSTELLATIONS } from '../utils/constellations';
 import { AladinSurveyModal } from './AladinSurveyModal';
-import { HIPS_SURVEYS, HipsTileStore, renderHybridSky, renderPhotoLayer, renderPhotoLayers, type HipsSurveyId, type PhotoLayer } from '../utils/hipsSky';
+import { HIPS_SURVEYS, HipsTileStore, getSharedHipsStore, renderHybridSky, renderPhotoLayer, renderPhotoLayers, type HipsSurveyId, type PhotoLayer } from '../utils/hipsSky';
 import type { AnalysisHistoryItem } from '../types/astronomy';
 import { formatDecLabel, formatRaLabel } from '../utils/celestialGrid';
 import { CHART_PROJECTIONS, isChartProjection, makeProjector, maxFovDeg, photoUprightTransform, screenDeltaToBase, type ChartProjection } from '../utils/skyProjection';
@@ -39,7 +39,6 @@ import { getCachedChartStars, loadChartStarCatalog, type ChartBgStar } from '../
 import { getLoadedAllSkyIndex, queryAllSkyCone } from '../utils/allSkyIndex';
 import {
   BRIGHT_STARS,
-  MILKY_WAY_COORDINATES,
   DEEP_SKY_OBJECTS,
   CatalogStar,
   ConstellationFigure,
@@ -131,7 +130,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   const [showDeepSkyObjects, setShowDeepSkyObjects] = useState(true);
   const [showDsoLabels, setShowDsoLabels] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
-  const [showMilkyWay, setShowMilkyWay] = useState(true);
   // 하이브리드 실사 배경 (NoxChart 와 같은 HiPS 서베이) — 설정 기억
   const readPref = <T,>(key: string, fallback: T): T => {
     try {
@@ -141,7 +139,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
       return fallback;
     }
   };
-  const [showHybridSky, setShowHybridSky] = useState<boolean>(() => readPref('hybrid', true));
+  const [showHybridSky, setShowHybridSky] = useState<boolean>(() => readPref('hybrid_v2', true));
   const [projection, setProjection] = useState<ChartProjection>(() => {
     const v = readPref<string>('projection', 'hybrid');
     return isChartProjection(v) ? v : 'hybrid';
@@ -161,7 +159,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   const [photoOpacity, setPhotoOpacity] = useState<number>(() => readPref('photoOpacity', 0.65));
   useEffect(() => {
     try {
-      localStorage.setItem('astroplate_chart_hybrid', JSON.stringify(showHybridSky));
+      localStorage.setItem('astroplate_chart_hybrid_v2', JSON.stringify(showHybridSky));
       localStorage.setItem('astroplate_chart_projection', JSON.stringify(projection));
       localStorage.setItem('astroplate_chart_neighborLine', JSON.stringify(neighborLineOpacity));
       localStorage.setItem('astroplate_chart_neighborLabel', JSON.stringify(neighborLabelOpacity));
@@ -567,7 +565,8 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   // 성도와 똑같은 투영식(raToX/decToY 의 역)으로 화소마다 하늘 좌표를 구해 HiPS 서베이 화소를 가져온다.
   // 그래서 별·별자리선·사진 화각 상자가 실사 배경과 정확히 겹친다.
   const hipsStoreRef = useRef<HipsTileStore | null>(null);
-  if (!hipsStoreRef.current) hipsStoreRef.current = new HipsTileStore(200);
+  // 탭을 오가도 받아 둔 실사 타일을 다시 받지 않도록 앱 전체가 같은 보관소를 쓴다
+  if (!hipsStoreRef.current) hipsStoreRef.current = getSharedHipsStore();
   const lastSkyViewRef = useRef<{
     survey: HipsSurveyId;
     projector: typeof projector;
@@ -1345,22 +1344,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   }, [showConstellationLines, showConstellationNames, isConstellationLineVisible, isConstellationLabelVisible, CONSTELLATION_FIGURES]);
 
   // Milky way SVG path generator (breaks path across meridian wrap seam)
-  const milkyWayPath = useMemo(() => {
-    if (MILKY_WAY_COORDINATES.length === 0) return '';
-    let path = '';
-    let prev: { x: number; y: number } | null = null;
-    for (const [ra, dec] of MILKY_WAY_COORDINATES) {
-      const q = proj(ra, dec);
-      if (!q) {
-        prev = null;
-        continue;
-      }
-      path += segmentOk(prev, q) ? ` L ${q.x},${q.y}` : ` M ${q.x},${q.y}`;
-      prev = q;
-    }
-    return path.trim();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projector]);
 
   // Helper to split lines across meridian in All-sky mode
   const renderConstellationLine = (
@@ -2003,15 +1986,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                     />
                   </label>
 
-                  <label className="flex items-center justify-between text-slate-300 cursor-pointer">
-                    <span>은하수(Milky Way) 띠 표시</span>
-                    <input
-                      type="checkbox"
-                      checked={showMilkyWay}
-                      onChange={(e) => setShowMilkyWay(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-0"
-                    />
-                  </label>
                 </div>
 
                 {/* 5. Background Theme */}
@@ -2432,40 +2406,10 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
             </filter>
 
             {/* Milky Way Nebula Gradient */}
-            <linearGradient id="milkyway-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#6366f1" stopOpacity="0.25" />
-              <stop offset="30%" stopColor="#a855f7" stopOpacity="0.35" />
-              <stop offset="65%" stopColor="#38bdf8" stopOpacity="0.30" />
-              <stop offset="100%" stopColor="#6366f1" stopOpacity="0.25" />
-            </linearGradient>
           </defs>
 
           {/* 이 아래 성도 표시는 사진 영역에서 가려짐 */}
           <g mask={photoMaskOn ? 'url(#photo-clear-mask)' : undefined}>
-          {/* Milky Way Band (실사 배경을 켜면 실제 은하수가 보이므로 그리지 않음) */}
-          {showMilkyWay && !(showHybridSky && skyStatus.hasSky) && (
-            <g className="milky-way-band" pointerEvents="none">
-              <path
-                d={milkyWayPath}
-                fill="none"
-                stroke="url(#milkyway-grad)"
-                strokeWidth={chartMode === 'all_sky' ? 44 * zoomLevel : 80 * zoomLevel}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity="0.3"
-                filter="url(#line-glow)"
-              />
-              <path
-                d={milkyWayPath}
-                fill="none"
-                stroke="#c084fc"
-                strokeWidth={chartMode === 'all_sky' ? 14 * zoomLevel : 30 * zoomLevel}
-                strokeDasharray="4 6"
-                opacity="0.2"
-              />
-            </g>
-          )}
-
           {/* Celestial Coordinate Grid (RA & Dec) — 선택한 투영으로 휘어진 좌표선 */}
           {showGrid && (
             <g className="celestial-grid" fill="none">

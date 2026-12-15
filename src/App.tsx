@@ -25,6 +25,8 @@ import {
 import { Navbar, GlobalAppTheme } from './components/Navbar';
 import { StarPhotoViewer } from './components/StarPhotoViewer';
 import { CelestialStarChart } from './components/CelestialStarChart';
+import { preloadHipsAllsky } from './utils/hipsSky';
+import { loadChartStarCatalog } from './utils/chartStarCatalog';
 import { AstroTelemetryPanel } from './components/AstroTelemetryPanel';
 import { SimbadInspectorModal } from './components/SimbadInspectorModal';
 import { UploadPlateSolveModal } from './components/UploadPlateSolveModal';
@@ -160,6 +162,17 @@ export default function App() {
     } catch {}
     return 'deep_space';
   });
+
+  // 실시간 전천성도의 실사 배경(사진성도)과 별 목록을 미리 받아 둔다 → 탭을 누르면 바로 성도가 보인다
+  useEffect(() => {
+    const start = () => {
+      preloadHipsAllsky();
+      void loadChartStarCatalog().catch(() => {});
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(start, { timeout: 2500 });
+    else setTimeout(start, 800);
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', globalTheme);
