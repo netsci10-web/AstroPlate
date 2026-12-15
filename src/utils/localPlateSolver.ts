@@ -3678,16 +3678,21 @@ export async function solvePlateLocallyInBrowser(
   // 그때 곧바로 전천 블라인드 탐색으로 넘어가지 말고, 힌트 좌표 주변부터 전천 인덱스로 찾는다.
   if (!calibration && hintedRegion) {
     // 1) 전천 quad 인덱스로 힌트 좌표 주변만 탐색 (오프라인, 빠름)
-    const allSkyNear = await tryAllSkyIndex(detectedStars, width, height, {
+    const nearCenter = {
+      raDeg: hintedRegion.raDeg,
+      decDeg: hintedRegion.decDeg,
+      radiusDeg: Math.max(3, hintedRegion.radiusDeg * 3),
+      maxRadiusDeg: 24,
+    };
+    let allSkyNear = await tryAllSkyIndex(detectedStars, width, height, {
       pixscaleRange,
       // ASTAP 의 사각 나선 탐색처럼 힌트 주변부터 3° → 6° → 12° → 24° 로 넓힌다
-      center: {
-        raDeg: hintedRegion.raDeg,
-        decDeg: hintedRegion.decDeg,
-        radiusDeg: Math.max(3, hintedRegion.radiusDeg * 3),
-        maxRadiusDeg: 24,
-      },
+      center: nearCenter,
     });
+    // 헤더의 초점거리·화소 크기가 틀렸을 수도 있으니(리듀서·비닝·잘못 기록된 값), 축척 제한 없이 한 번 더
+    if (!allSkyNear && pixscaleRange) {
+      allSkyNear = await tryAllSkyIndex(detectedStars, width, height, { center: nearCenter });
+    }
     if (allSkyNear) {
       const b = finalizeBlindResult(detectedStars, width, height, allSkyNear, null);
       if (b) adoptBlind(b, 'hinted_field');

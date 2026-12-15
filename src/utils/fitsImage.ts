@@ -455,7 +455,9 @@ export function decodeFitsImage(buf: ArrayBuffer): DecodedFitsImage {
   }
 
   const hint = extractFitsPointingHint(header);
-  if (hint.pixscaleArcsec && binFactor !== 1) hint.pixscaleArcsec *= binFactor;
+  // hint.pixscaleArcsec 는 '원본 화소' 기준으로 둔다 (헤더의 FOCALLEN/XPIXSZ·CD 행렬이 원본 화소 기준).
+  // 솔버가 원본 크기(originalWidth = 이 영상 × binFactor)로 처리 영상 축척을 다시 계산하므로,
+  // 여기서 binFactor 를 곱하면 베이어 영상에서 축척이 두 배로 잘못 잡혀 풀이가 실패했다.
   const photometry = readPhotometryMeta(header, bitpix, bzero, bscale, sumFactor);
   return { width: outW, height: outH, binFactor, rgba, header, hint, linear, photometry };
 }
