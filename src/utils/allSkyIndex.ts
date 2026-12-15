@@ -385,28 +385,35 @@ export async function solveWithAllSkyIndex(
     return null;
   };
 
-  // ASTAP 처럼 힌트 좌표에서 바깥으로 넓혀 가며 찾는다 (가까운 하늘부터 → 맞으면 빨리 끝남).
-  // 고리 반경: radiusDeg, ×2, ×4 … maxRadiusDeg
-  const rings: [number, number][] = [];
+  // 힌트 반경 radiusDeg, ×2, ×4 … maxRadiusDeg (결과의 searchRingDeg 보고용)
+  const rings: number[] = [];
   if (opts.center) {
     const maxR = Math.max(opts.center.radiusDeg, opts.center.maxRadiusDeg ?? opts.center.radiusDeg);
-    let prev = 0;
-    let r = opts.center.radiusDeg;
-    for (;;) {
-      rings.push([prev, Math.min(r, maxR)]);
+    for (let r = opts.center.radiusDeg; ; r *= 2) {
+      rings.push(Math.min(r, maxR));
       if (r >= maxR) break;
-      prev = r;
-      r *= 2;
     }
-  } else rings.push([-1, 181]);
-  for (let k = 0; k < rings.length; k++) {
-    const now = computeClockMs();
-    const remaining = budget - (now - t0);
-    if (remaining <= 0) break;
-    // 안쪽 고리일수록 시간 몫을 넉넉히 (마지막 고리는 남은 시간 전부)
-    const share = k === rings.length - 1 ? remaining : remaining / Math.max(1.5, rings.length - k);
-    const res = await runPass(rings[k][0], rings[k][1], share);
-    if (res) return { ...res, hypothesesTested: hypotheses, quadsTried, searchRingDeg: rings[k][1] };
+  }
+  // 한 번의 탐색으로 최대 반경 안의 가설을 모두 시험한다.
+  // (예전에는 고리마다 시간을 나눠 처음부터 다시 탐색했는데, 시간 대부분이 영상 quad 를 만드는 데
+  //  들어가서 고리마다 다시 하면 낭비였다. 첫 고리 몫(10초의 1/4)이 모자라면 맞는 힌트를 줘도
+  //  바깥 고리는 안쪽을 빼고 찾으므로 끝내 못 찾았다 — 예: Dec +70° M81·M82, 화각 3.7°.)
+  const res = await runPass(-1, opts.center ? rings[rings.length - 1] : 181, budget);
+  if (res) {
+    let ring: number | undefined;
+    if (opts.center) {
+      const c = res.calibration;
+      const sep =
+        Math.acos(
+          Math.min(
+            1,
+            Math.sin(opts.center.decDeg * d2r) * Math.sin(c.dec * d2r) +
+              Math.cos(opts.center.decDeg * d2r) * Math.cos(c.dec * d2r) * Math.cos((c.ra - opts.center.raDeg) * d2r)
+          )
+        ) / d2r;
+      ring = rings.find((r) => sep <= r) ?? rings[rings.length - 1];
+    }
+    return { ...res, hypothesesTested: hypotheses, quadsTried, searchRingDeg: opts.center ? ring : 181 };
   }
   return null;
 }
