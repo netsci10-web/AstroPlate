@@ -1055,6 +1055,8 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
       localStorage.setItem('astroplate_chart_archive_brightness', String(archiveChartBrightness));
     } catch {}
   }, [archiveChartBrightness]);
+  // 사진 방향 맞추기(R)가 켜져 있거나 사진 숨기기(H)를 누르는 동안은 성도를 100% 밝기로 보여 준다
+  const chartDimLevel = showArchive && !alignToPhoto && !peekChart ? archiveChartBrightness : 1;
   type ArchiveEntry = {
     jobId: string;
     title: string;
@@ -2278,13 +2280,13 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         <canvas
           ref={skyCanvasRef}
           className="absolute inset-0 w-full h-full pointer-events-none transition-[filter,opacity] duration-300"
-          style={showArchive ? { filter: `brightness(${archiveChartBrightness}) saturate(${0.5 + archiveChartBrightness * 0.5})` } : undefined}
+          style={chartDimLevel < 1 ? { filter: `brightness(${chartDimLevel}) saturate(${0.5 + chartDimLevel * 0.5})` } : undefined}
         />
         {/* 2. 전천 카탈로그 배경 별 캔버스 (HYG + Tycho-2 + 심우주 인덱스) */}
         <canvas
           ref={starsCanvasRef}
           className="absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-300"
-          style={showArchive ? { opacity: archiveChartBrightness } : undefined}
+          style={chartDimLevel < 1 ? { opacity: chartDimLevel } : undefined}
         />
         {/* 3a. 분석한 사진 모두 (보관된 작업기록) */}
         <canvas
@@ -2312,7 +2314,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
           }}
         >
           {showArchive && (
-            <style>{`.chart-archive-dim > :not(defs):not(style):not(.archived-photo-outlines):not(.photo-fov-marker){opacity:${archiveChartBrightness.toFixed(2)}}`}</style>
+            <style>{`.chart-archive-dim > :not(defs):not(style):not(.archived-photo-outlines):not(.photo-fov-marker){opacity:${chartDimLevel.toFixed(2)}}`}</style>
           )}
           <defs>
             {/* 사진 영역을 비우는 마스크 (흰색 = 보임, 검정 = 가림) */}
