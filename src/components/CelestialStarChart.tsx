@@ -2905,7 +2905,8 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                     />
                     <polygon
                       points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
-                      fill="#facc1510"
+                      fill="none"
+                      pointerEvents="stroke"
                       stroke="#facc15"
                       strokeWidth="2.2"
                       strokeLinejoin="round"
