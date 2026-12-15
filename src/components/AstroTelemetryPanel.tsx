@@ -490,14 +490,14 @@ export const AstroTelemetryPanel: React.FC<AstroTelemetryPanelProps> = ({
 
         {/* Scrollable Table */}
         <div className="max-h-64 overflow-auto divide-y divide-slate-800/60">
-          <table className="w-full min-w-[560px] text-left text-xs text-slate-300">
+          <table className="w-full min-w-[720px] text-left text-xs text-slate-300">
             <thead className="bg-slate-900/80 sticky top-0 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
               <tr>
                 <th className="px-4 py-2.5">천체명 / 식별자</th>
-                <th className="px-3 py-2.5">분류</th>
-                <th className="px-3 py-2.5">사진 픽셀 좌표 (X, Y)</th>
-                <th className="px-3 py-2.5">실시등급 (Vmag)</th>
-                <th className="px-3 py-2.5 text-right">실시간 데이터베이스</th>
+                <th className="px-3 py-2.5 whitespace-nowrap">분류</th>
+                <th className="px-3 py-2.5 whitespace-nowrap">사진 픽셀 좌표 (X, Y)</th>
+                <th className="px-3 py-2.5 whitespace-nowrap">실시등급 (Vmag)</th>
+                <th className="px-3 py-2.5 text-right whitespace-nowrap">실시간 데이터베이스</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/50 font-mono">
@@ -521,9 +521,9 @@ export const AstroTelemetryPanel: React.FC<AstroTelemetryPanelProps> = ({
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 whitespace-nowrap">
                         <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full font-sans font-medium ${
+                          className={`inline-block whitespace-nowrap text-[10px] px-2 py-0.5 rounded-full font-sans font-medium ${
                             isStar
                               ? 'bg-sky-950 text-sky-300 border border-sky-800'
                               : 'bg-rose-950 text-rose-300 border border-rose-800'
@@ -532,20 +532,20 @@ export const AstroTelemetryPanel: React.FC<AstroTelemetryPanelProps> = ({
                           {isStar ? '항성 (Star)' : '심우주 천체'}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-slate-400">
+                      <td className="px-3 py-2 text-slate-400 whitespace-nowrap">
                         ({Math.round(item.pixelx)}, {Math.round(item.pixely)})
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 whitespace-nowrap">
                         {item.vmag !== undefined ? (
                           <span className="text-amber-300 font-medium">{item.vmag.toFixed(2)}m</span>
                         ) : (
                           <span className="text-slate-600">-</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
                         <button
                           onClick={() => onSelectObject(primaryName)}
-                          className="text-[11px] font-sans px-2.5 py-1 rounded bg-slate-800 hover:bg-sky-600 text-sky-300 hover:text-white transition-colors inline-flex items-center space-x-1"
+                          className="whitespace-nowrap text-[11px] font-sans px-2.5 py-1 rounded bg-slate-800 hover:bg-sky-600 text-sky-300 hover:text-white transition-colors inline-flex items-center space-x-1"
                         >
                           <span>SIMBAD 조회</span>
                           <ExternalLink className="w-3 h-3" />
