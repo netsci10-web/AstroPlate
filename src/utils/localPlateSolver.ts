@@ -676,7 +676,10 @@ export function extractStarsWithNebulaPipelineFromRgbaBuffer(
       const pIdx = y * procW + x;
       const localNeb = nebulaExcessMap[pIdx];
       const localSig = baseSig + localNeb * 0.1;
-      const isNoisyBorderCell = baseSig > globalMedianSigma * 1.62;
+      // Noisy (vignetted / gradient) cells are an edge-of-frame problem: a bright star in the
+      // middle of the frame also raises its cell's σ, and must not be mistaken for one.
+      const nearFrameEdge = gx <= 1 || gy <= 1 || gx >= gridN - 2 || gy >= gridN - 2;
+      const isNoisyBorderCell = baseSig > globalMedianSigma * 1.62 && nearFrameEdge;
       const minSmoothThresh = isNoisyBorderCell
         ? localSig * 4.8
         : Math.max(localSig * 2.55, 4.4);
@@ -738,7 +741,10 @@ export function extractStarsWithNebulaPipelineFromRgbaBuffer(
 
       const cVal = Math.max(initVal, smoothed[cIdx]);
       const centerLum = Math.max(lum[pIdx], lum[cIdx]);
-      const isBrightCore = centerLum >= 220;
+      // Bright star: saturated core, OR far above the noise. Gently stretched photos (JPEG
+      // from a camera or phone) have bright stars peaking well below 220 that are still the
+      // most important stars for matching; their wider PSF must not be judged as a blob.
+      const isBrightCore = centerLum >= 220 || cVal >= Math.max(40, globalMedianSigma * 18);
 
       // Reject halo-shoulder candidates if a strictly brighter pixel exists within r <= 5px of recentered peak
       if (!isBrightCore) {
@@ -805,6 +811,12 @@ export function extractStarsWithNebulaPipelineFromRgbaBuffer(
       } else {
         // Bright/saturated stars may fill r=6px, so verify drop-off by r=11px median
         if (r11Med > cVal * 0.72) {
+          rejectedFwhmBlobs++;
+          continue;
+        }
+        // Unsaturated bright stars still fall to half by r≈6px (even a 8 px FWHM PSF is at ~0.2
+        // there); galaxy cores and nebula knots do not.
+        if (centerLum < 220 && (r6Med > cVal * 0.5 || r4Med > cVal * 0.82)) {
           rejectedFwhmBlobs++;
           continue;
         }
@@ -880,18 +892,18 @@ export function extractStarsWithNebulaPipelineFromRgbaBuffer(
         }
       }
 
-      if (brightPixels < (isNoisyBorderCell ? 5 : 2)) {
+      if (brightPixels < (isNoisyBorderCell && !isBrightCore ? 5 : 2)) {
         rejectedFwhmBlobs++;
         continue;
       }
 
-      if (satPixels === 0 && nHalfMax > 22) {
+      if (satPixels === 0 && !isBrightCore && nHalfMax > 22) {
         rejectedFwhmBlobs++;
         continue;
       }
 
       const avgChroma = sumChroma / Math.max(1, brightPixels);
-      if (isNoisyBorderCell && (avgChroma > 68 || satPixels < 2)) {
+      if (isNoisyBorderCell && (avgChroma > 68 || (satPixels < 2 && !isBrightCore))) {
         rejectedElongatedFilaments++;
         continue;
       }
@@ -963,7 +975,7 @@ export function extractStarsWithNebulaPipelineFromRgbaBuffer(
       );
 
       // Stage 5 Cutoff 1: Reject diffuse nebula blobs or sub-pixel noise spikes via FWHM
-      if ((fwhmPx > 5.65 && satPixels === 0) || fwhmPx < 0.90) {
+      if ((fwhmPx > 5.65 && satPixels === 0 && !isBrightCore) || fwhmPx < 0.90) {
         rejectedFwhmBlobs++;
         continue;
       }
@@ -3567,12 +3579,14 @@ export async function solvePlateLocallyInBrowser(
           : verifiedTycho
         : verifiedGaia || verifiedTycho;
 
-    // 힌트 필드에서 확실한 해를 못 얻으면 전천 블라인드 솔빙도 수행하여 log-odds 로 비교
+    // 힌트 필드의 해가 약하면 전천 블라인드 솔빙도 수행하여 log-odds 로 비교.
+    // 해가 아예 없으면(사진이 내장 필드보다 넓을 때 등) 여기서 전천 탐색을 하지 않고, 아래에서
+    // 힌트 좌표 주변 전천 인덱스 탐색을 먼저 한 뒤 그래도 없을 때만 전천 블라인드로 간다.
     const blindCandidate =
-      !verified || verified.logOdds < LOG_ODDS_TO_SOLVE * 3
+      verified && verified.logOdds < LOG_ODDS_TO_SOLVE * 3
         ? await runBlindGeometricQuadSolveAsync(detectedStars, width, height, undefined, { pixscaleRange })
         : null;
-    blindAttempted = true;
+    if (verified) blindAttempted = true;
 
     if (blindCandidate && (!verified || blindCandidate.logOdds > verified.logOdds)) {
       adoptBlind(blindCandidate, 'blind');
@@ -3615,7 +3629,10 @@ export async function solvePlateLocallyInBrowser(
         solveSource,
       };
     }
-  } else if (hintedRegion) {
+  }
+  // 내장 기준 필드가 있어도(예: M81 필드 반경 1.2°) 사진 화각이 그보다 넓으면 위 검증이 실패한다.
+  // 그때 곧바로 전천 블라인드 탐색으로 넘어가지 말고, 힌트 좌표 주변부터 전천 인덱스로 찾는다.
+  if (!calibration && hintedRegion) {
     // 1) 전천 quad 인덱스로 힌트 좌표 주변만 탐색 (오프라인, 빠름)
     const allSkyNear = await tryAllSkyIndex(detectedStars, width, height, {
       pixscaleRange,
