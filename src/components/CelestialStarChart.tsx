@@ -170,7 +170,8 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
       localStorage.setItem('astroplate_chart_photoOpacity', JSON.stringify(photoOpacity));
     } catch {}
   }, [showHybridSky, hipsSurvey, skyOpacity, showPhotoOverlay, photoOpacity, projection, neighborLineOpacity, neighborLabelOpacity, neighborLabelSize]);
-  const [theme, setTheme] = useState<ChartTheme>('deep_navy');
+  // 배경 테마 선택은 없앴다 (실사 배경 위에서는 의미가 없음) — 기본 '심우주'로 고정
+  const theme: ChartTheme = 'deep_navy';
   const [showControlsMenu, setShowControlsMenu] = useState(false);
 
   // Per-constellation visibility state (allows hiding specific constellation lines and/or labels)
@@ -1988,27 +1989,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
 
                 </div>
 
-                {/* 5. Background Theme */}
-                <div className="space-y-1.5 pt-1 border-t border-slate-800">
-                  <label className="text-slate-300 font-medium block">성도 배경 테마</label>
-                  <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                    {[
-                      { id: 'deep_navy', label: '🌌 심우주' },
-                      { id: 'true_black', label: '🌑 트루블랙' },
-                      { id: 'blueprint', label: '🗺️ 청사진' },
-                    ].map((th) => (
-                      <button
-                        key={th.id}
-                        onClick={() => setTheme(th.id as ChartTheme)}
-                        className={`py-1 text-center rounded-lg text-[11px] font-medium transition-all ${
-                          theme === th.id ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        {th.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
             )}
           </div>
