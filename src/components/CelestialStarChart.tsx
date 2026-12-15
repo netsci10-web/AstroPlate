@@ -2842,13 +2842,22 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                   <g
                     key={entry.jobId}
                     style={{ cursor: onOpenArchivedJob ? 'pointer' : undefined }}
-                    onMouseDown={(ev) => ev.stopPropagation()}
                     onClick={(ev) => {
+                      // 끌어서 성도를 옮긴 경우(4px 넘게 움직임)는 클릭으로 보지 않는다
+                      const st = dragStartRef.current;
+                      if (st && Math.hypot(ev.clientX - st.x, ev.clientY - st.y) > 4) return;
                       ev.stopPropagation();
-                      onOpenArchivedJob?.(entry.jobId);
+                      if (!onOpenArchivedJob) return;
+                      // 누른 사진을 성도 가운데로
+                      if (chartMode === 'all_sky') {
+                        setPanOffset({ raDeg: entry.cal.ra - 180, decDeg: entry.cal.dec });
+                      } else {
+                        setPanOffset({ raDeg: 0, decDeg: 0 });
+                      }
+                      onOpenArchivedJob(entry.jobId);
                     }}
                   >
-                    <title>{`${entry.title} — 눌러서 현재 사진으로 바꾸기`}</title>
+                    <title>{`${entry.title} — 눌러서 현재 사진으로 바꾸고 가운데로`}</title>
                     {/* 어두운 바깥 테두리 + 밝은 노란 테두리 + 빛번짐: 어두운 성도 위에서도 또렷하게 */}
                     <polygon
                       points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
@@ -2861,7 +2870,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                     <polygon
                       points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
                       fill="none"
-                      pointerEvents="stroke"
+                      pointerEvents="all"
                       stroke="#facc15"
                       strokeWidth="2.2"
                       strokeLinejoin="round"
