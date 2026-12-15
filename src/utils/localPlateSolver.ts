@@ -32,6 +32,7 @@ import {
 import { angularSeparation } from './coordinateMath';
 import { downsampleAreaAverage, parseSexagesimal, type FitsPointingHint } from './fitsImage';
 import { decodeAstroFile, isAstroRawFile } from './astroImageFiles';
+import { solveUltraWideField } from './wideFieldSolver';
 import { getAllSkyLoadError, getLoadedAllSkyIndex, loadAllSkyIndex, solveWithAllSkyIndex, queryAllSkyCone } from './allSkyIndex';
 import { analyseImageQuality, type MeasurementPlane } from './imageQuality';
 import type { ImageQualitySummary } from '../types/astronomy';
@@ -3018,6 +3019,30 @@ let lastAllSkyAttempt: { ran: boolean; ms: number; wallMs?: number; hinted?: boo
 /**
  * 전천 quad 해시 인덱스(public/catalogs/index/allsky)로 풀이 → EngineCandidate
  */
+async function tryUltraWide(
+  detectedStars: DetectedStarXY[],
+  imageWidth: number,
+  imageHeight: number,
+  opts: { pixscaleRange?: [number, number] } = {}
+): Promise<EngineCandidate | null> {
+  const idx = getLoadedAllSkyIndex() ?? (await loadAllSkyIndex());
+  if (!idx) return null;
+  const r = await solveUltraWideField(idx, detectedStars, imageWidth, imageHeight, opts);
+  if (!r) return null;
+  const constCode = identifyConstellations([], [], r.calibration.ra, r.calibration.dec, [])[0]?.code || '';
+  const pool = r.referencePool.map((c) => ({ ...c, constellation: constCode }));
+  return {
+    calibration: r.calibration,
+    constellationCode: constCode,
+    verifiedPairs: r.matchedPairs.map((p) => ({ ...p, catStar: { ...p.catStar, constellation: constCode } })),
+    logOdds: r.logOdds,
+    rmsPx: r.rmsPx,
+    poolCount: pool.length,
+    candidateStars: pool,
+    seriesLabel: `초광각 밝은 별 삼각형 인덱스 (${idx.meta.source} · 4.4등보다 밝은 별)`,
+  };
+}
+
 async function tryAllSkyIndex(
   detectedStars: DetectedStarXY[],
   imageWidth: number,
@@ -3180,6 +3205,18 @@ export async function runBlindGeometricQuadSolveAsync(
       }
     }
   }
+
+  // INDEX ENGINE W: 초광각(약 25° ~ 90°) — 밝은 별 삼각형 해시 (보통 0.5초 안).
+  // 위 엔진에서 '확실한' 해가 없으면 전천 quad 탐색(최대 10초)보다 먼저 시도한다. 확실히 풀리면 A2 는 건너뛴다.
+  const bestSoFar = Math.max(bestGaia?.logOdds ?? -Infinity, bestTycho?.logOdds ?? -Infinity);
+  if (!preferredConstellationCode && opts.useAllSkyIndex !== false && bestSoFar < LOG_ODDS_TO_SOLVE * 3) {
+    const wide = await tryUltraWide(detectedStars, imageWidth, imageHeight, { pixscaleRange: opts.pixscaleRange });
+    if (wide && wide.logOdds > bestSoFar) {
+      bestGaia = wide;
+      bestTycho = null;
+    }
+  }
+
 
   // INDEX ENGINE A2: 전천 quad 해시 인덱스 (내장 필드 밖의 하늘, 화각 약 0.8° 이상)
   // 내장 필드에서 '확실한' 해(log-odds ≥ 기준×3)를 못 찾았으면 언제나 시도한다.
