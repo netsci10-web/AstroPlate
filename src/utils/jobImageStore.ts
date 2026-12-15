@@ -11,8 +11,10 @@
  */
 
 const DB_NAME = 'astroplate';
-const DB_VERSION = 1;
+// v2: 작업 기록 저장소(job_records) 추가 — 기록과 사진을 같은 보관함에, 초기화 전까지 지우지 않는다
+const DB_VERSION = 2;
 const STORE = 'job_images';
+const RECORDS = 'job_records';
 
 export type JobImageKind = 'raw' | 'annotated' | 'original';
 
@@ -54,6 +56,9 @@ function openDb(): Promise<IDBDatabase> {
           const st = db.createObjectStore(STORE, { keyPath: 'key' });
           st.createIndex('jobId', 'jobId', { unique: false });
         }
+        if (!db.objectStoreNames.contains(RECORDS)) {
+          db.createObjectStore(RECORDS, { keyPath: 'key' });
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => {
@@ -69,12 +74,16 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
-function tx<T>(mode: IDBTransactionMode, fn: (st: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+function tx<T>(
+  mode: IDBTransactionMode,
+  fn: (st: IDBObjectStore) => IDBRequest<T> | void,
+  storeName: string = STORE
+): Promise<T | undefined> {
   return openDb().then(
     (db) =>
       new Promise<T | undefined>((resolve, reject) => {
-        const t = db.transaction(STORE, mode);
-        const st = t.objectStore(STORE);
+        const t = db.transaction(storeName, mode);
+        const st = t.objectStore(storeName);
         const req = fn(st);
         let result: T | undefined;
         if (req) req.onsuccess = () => (result = req.result);
@@ -163,4 +172,69 @@ export async function getOriginalFile(jobId: string | number): Promise<File | nu
   const rec = await getJobImage(jobId, 'original');
   if (!rec) return null;
   return new File([rec.blob], rec.name || `astroplate_${jobId}`, { type: rec.blob.type || 'application/octet-stream' });
+}
+
+// ─── 작업 기록 (사진과 같은 보관함) ────────────────────────────────────────────
+// localStorage(약 5MB)는 가득 차면 오래된 기록을 덜어 내야 했다. 기록 전체(분석값 포함)를 여기 두고,
+// 사용자가 '초기화'(또는 그 작업의 '삭제')를 누를 때만 지운다.
+
+interface StoredJobRecord<T> {
+  key: string; // jobId
+  record: T;
+  savedAt: number;
+}
+
+/** 기록 여러 개를 덮어쓴다 (없는 것은 추가). 목록에서 빠진 기록을 지우지는 않는다. */
+export async function putJobRecords<T extends { jobId: string | number }>(records: T[]): Promise<boolean> {
+  if (records.length === 0) return true;
+  try {
+    await tx(
+      'readwrite',
+      (st) => {
+        const now = Date.now();
+        for (const r of records) {
+          if (r && r.jobId !== undefined && r.jobId !== null && r.jobId !== '') {
+            st.put({ key: String(r.jobId), record: r, savedAt: now } as StoredJobRecord<T>);
+          }
+        }
+      },
+      RECORDS
+    );
+    return true;
+  } catch (e) {
+    console.warn('작업 기록 보관 실패', e);
+    return false;
+  }
+}
+
+export async function getAllJobRecords<T>(): Promise<T[]> {
+  try {
+    const all = ((await tx<StoredJobRecord<T>[]>('readonly', (st) => st.getAll(), RECORDS)) ?? []) as StoredJobRecord<T>[];
+    return all.map((x) => x.record).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteJobRecord(jobId: string | number): Promise<void> {
+  try {
+    await tx('readwrite', (st) => st.delete(String(jobId)), RECORDS);
+  } catch {}
+}
+
+export async function clearJobRecords(): Promise<void> {
+  try {
+    await tx('readwrite', (st) => st.clear(), RECORDS);
+  } catch {}
+}
+
+/** 브라우저가 저장 공간을 임의로 비우지 않도록 허락받았는지 */
+export async function isStoragePersisted(): Promise<boolean | null> {
+  try {
+    if (!navigator.storage?.persisted) return null;
+    if (await navigator.storage.persisted()) return true;
+    return (await navigator.storage.persist?.()) ?? false;
+  } catch {
+    return null;
+  }
 }

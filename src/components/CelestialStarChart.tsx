@@ -24,12 +24,14 @@ import {
   LocateFixed,
   ScanSearch,
   RotateCw,
+  Images,
 } from 'lucide-react';
 import { SolvedAstroData } from '../types/astronomy';
 import { degToRA_HMS, degToDec_DMS, computeFieldCorners, angularSeparation as angularSeparationDeg } from '../utils/coordinateMath';
 import { IAU_CONSTELLATIONS } from '../utils/constellations';
 import { AladinSurveyModal } from './AladinSurveyModal';
-import { HIPS_SURVEYS, HipsTileStore, renderHybridSky, renderPhotoLayer, type HipsSurveyId, type PhotoLayer } from '../utils/hipsSky';
+import { HIPS_SURVEYS, HipsTileStore, renderHybridSky, renderPhotoLayer, renderPhotoLayers, type HipsSurveyId, type PhotoLayer } from '../utils/hipsSky';
+import type { AnalysisHistoryItem } from '../types/astronomy';
 import { formatDecLabel, formatRaLabel } from '../utils/celestialGrid';
 import { CHART_PROJECTIONS, isChartProjection, makeProjector, maxFovDeg, photoUprightTransform, screenDeltaToBase, type ChartProjection } from '../utils/skyProjection';
 import { skyCoordsToPixel as wcsSkyToPixel } from '../utils/localPlateSolver';
@@ -47,6 +49,10 @@ import {
 interface CelestialStarChartProps {
   data: SolvedAstroData;
   onSelectConstellation?: (code: string) => void;
+  /** 보관된 작업기록 전체 — '분석한 사진 모두 표시'에 쓴다 */
+  archivedJobs?: AnalysisHistoryItem[];
+  /** 성도에서 보관된 사진을 눌렀을 때 그 작업을 연다 */
+  onOpenArchivedJob?: (jobId: number | string) => void;
 }
 
 type ChartTheme = 'deep_navy' | 'true_black' | 'blueprint';
@@ -63,6 +69,8 @@ interface GridPolyline {
 export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   data,
   onSelectConstellation,
+  archivedJobs,
+  onOpenArchivedJob,
 }) => {
   // Mode & Navigation State
   const [chartMode, setChartMode] = useState<'all_sky' | 'focused'>('focused');
@@ -937,6 +945,222 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     []
   );
 
+  // ─── 분석한 사진 모두 보기 (보관된 작업기록의 사진을 풀린 위치에 한꺼번에) ───
+  const archiveCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [showArchive, setShowArchive] = useState(false);
+  type ArchiveEntry = {
+    jobId: string;
+    title: string;
+    src: string;
+    cal: NonNullable<SolvedAstroData['calibration']>;
+    calW: number;
+    calH: number;
+    corners: { ra: number; dec: number }[];
+  };
+  const archiveEntries = useMemo<ArchiveEntry[]>(() => {
+    const out: ArchiveEntry[] = [];
+    const seen = new Set<string>();
+    for (const j of archivedJobs ?? []) {
+      const id = String(j.jobId);
+      if (seen.has(id) || id === String(data.jobId)) continue;
+      const c = j.solvedData?.calibration;
+      if (!c || !(c.pixscale > 0) || !Number.isFinite(c.ra) || !Number.isFinite(c.dec)) continue;
+      const src = j.rawImageUrl || j.solvedData?.rawImageUrl || j.imageUrl || j.solvedData?.imageUrl || '';
+      seen.add(id);
+      const wA = c.width_arcsec || (c.radius ? c.radius * 7200 : 3600);
+      const hA = c.height_arcsec || wA;
+      out.push({
+        jobId: id,
+        title: j.title || j.primaryConstellationKo || `Job #${id}`,
+        src: src.startsWith('idb:') ? '' : src,
+        cal: c,
+        calW: Math.max(1, Math.round(wA / c.pixscale)),
+        calH: Math.max(1, Math.round(hA / c.pixscale)),
+        corners: computeFieldCorners(c.ra, c.dec, wA, hA, c.orientation || 0, c.parity || 1),
+      });
+    }
+    // 오래된 사진이 아래, 최근 사진이 위에 오게
+    return out.reverse();
+  }, [archivedJobs, data.jobId]);
+
+  // 사진 화소 (보관함 사진을 작게 줄여 읽어 둔다)
+  const archiveRasterCache = useRef(new Map<string, { data: Uint8ClampedArray; w: number; h: number } | null>());
+  const [archiveTick, setArchiveTick] = useState(0);
+  useEffect(() => {
+    if (!showArchive) return;
+    let alive = true;
+    (async () => {
+      for (const e of archiveEntries) {
+        if (!alive) return;
+        const key = `${e.jobId}|${e.src}`;
+        if (!e.src || archiveRasterCache.current.has(key)) continue;
+        const raster = await new Promise<{ data: Uint8ClampedArray; w: number; h: number } | null>((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            try {
+              const k = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
+              const c = document.createElement('canvas');
+              c.width = Math.max(1, Math.round(img.naturalWidth * k));
+              c.height = Math.max(1, Math.round(img.naturalHeight * k));
+              const ctx = c.getContext('2d', { willReadFrequently: true });
+              if (!ctx) return resolve(null);
+              ctx.drawImage(img, 0, 0, c.width, c.height);
+              resolve({ data: ctx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height });
+            } catch {
+              resolve(null);
+            }
+          };
+          img.onerror = () => resolve(null);
+          img.src = e.src;
+        });
+        archiveRasterCache.current.set(key, raster);
+        if (alive) setArchiveTick((t) => t + 1);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [showArchive, archiveEntries]);
+
+  const archiveLayers = useMemo(() => {
+    if (!showArchive) return [];
+    const layers: { entry: ArchiveEntry; photo: PhotoLayer | null }[] = [];
+    for (const e of archiveEntries) {
+      const r = archiveRasterCache.current.get(`${e.jobId}|${e.src}`) ?? null;
+      const sx = r ? r.w / e.calW : 1;
+      const sy = r ? r.h / e.calH : 1;
+      layers.push({
+        entry: e,
+        photo: r
+          ? {
+              ...r,
+              opacity: photoOpacity,
+              centerRa: e.cal.ra,
+              centerDec: e.cal.dec,
+              radiusDeg: (e.cal.radius || (Math.hypot(e.calW, e.calH) * e.cal.pixscale) / 7200) * 1.05,
+              project: (ra, dec) => {
+                const p = wcsSkyToPixel(ra, dec, e.calW, e.calH, e.cal as never);
+                return p ? { x: p.x * sx, y: p.y * sy } : null;
+              },
+            }
+          : null,
+      });
+    }
+    return layers;
+    // archiveTick: 사진 화소가 새로 읽힐 때마다 다시 만든다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showArchive, archiveEntries, archiveTick, photoOpacity]);
+
+  // 화면에서의 윤곽 (변을 잘게 나눠 투영)
+  const archiveOutlines = useMemo(() => {
+    if (!showArchive) return [];
+    return archiveEntries.map((e) => {
+      const pts: { x: number; y: number }[] = [];
+      let broken = false;
+      for (let i = 0; i < e.corners.length; i++) {
+        const a = e.corners[i];
+        const b = e.corners[(i + 1) % e.corners.length];
+        let dRa = b.ra - a.ra;
+        if (dRa > 180) dRa -= 360;
+        if (dRa < -180) dRa += 360;
+        for (let k = 0; k < 6; k++) {
+          const t = k / 6;
+          const q = projector.project(a.ra + dRa * t, a.dec + (b.dec - a.dec) * t);
+          if (q) pts.push(q);
+          else broken = true;
+        }
+      }
+      // 화면 가장자리(경도 이음매)에 걸쳐 크게 찢어진 윤곽은 그리지 않는다
+      if (pts.length >= 3) {
+        const xs = pts.map((q) => q.x);
+        const ys = pts.map((q) => q.y);
+        if (Math.max(...xs) - Math.min(...xs) > width * 0.5 || Math.max(...ys) - Math.min(...ys) > height * 0.5) broken = true;
+      }
+      const center = projector.project(e.cal.ra, e.cal.dec);
+      return { entry: e, pts: broken ? [] : pts, center };
+    });
+  }, [showArchive, archiveEntries, projector, width, height]);
+
+  const latestArchiveRef = useRef({ archiveLayers, archiveOutlines, projector, width, height, showArchive, peekChart });
+  latestArchiveRef.current = { archiveLayers, archiveOutlines, projector, width, height, showArchive, peekChart };
+  const pendingArchiveRafRef = useRef<number | null>(null);
+  const archiveSettleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drawArchiveCanvas = useCallback((scale: number) => {
+    const canvas = archiveCanvasRef.current;
+    const p = latestArchiveRef.current;
+    if (!canvas) return;
+    if (!p.showArchive || p.peekChart) {
+      canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    const outW = Math.max(1, Math.round(p.width * scale));
+    const outH = Math.max(1, Math.round(p.height * scale));
+    const photos: { photo: PhotoLayer; bbox: { x0: number; y0: number; x1: number; y1: number } }[] = [];
+    for (let i = 0; i < p.archiveLayers.length; i++) {
+      const ph = p.archiveLayers[i].photo;
+      const ol = p.archiveOutlines[i];
+      if (!ph || !ol || ol.pts.length < 3) continue;
+      const xs = ol.pts.map((q) => q.x * scale);
+      const ys = ol.pts.map((q) => q.y * scale);
+      photos.push({ photo: ph, bbox: { x0: Math.min(...xs) - 2, y0: Math.min(...ys) - 2, x1: Math.max(...xs) + 2, y1: Math.max(...ys) + 2 } });
+    }
+    if (canvas.width !== outW || canvas.height !== outH) {
+      canvas.width = outW;
+      canvas.height = outH;
+    }
+    const img = renderPhotoLayers({
+      outW,
+      outH,
+      toSky: (px, py) => p.projector.unproject(px / scale, py / scale),
+      photos,
+    });
+    canvas.getContext('2d')!.putImageData(img, 0, 0);
+  }, []);
+
+  useEffect(() => {
+    if (!showArchive || peekChart) {
+      if (archiveSettleTimerRef.current) {
+        clearTimeout(archiveSettleTimerRef.current);
+        archiveSettleTimerRef.current = null;
+      }
+      const canvas = archiveCanvasRef.current;
+      if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    const fullScale = Math.min(1.5, window.devicePixelRatio || 1);
+    if (pendingArchiveRafRef.current === null) {
+      pendingArchiveRafRef.current = requestAnimationFrame(() => {
+        pendingArchiveRafRef.current = null;
+        drawArchiveCanvas(isDraggingRef.current ? 0.4 : 0.5);
+      });
+    }
+    if (archiveSettleTimerRef.current) clearTimeout(archiveSettleTimerRef.current);
+    archiveSettleTimerRef.current = setTimeout(() => {
+      archiveSettleTimerRef.current = null;
+      drawArchiveCanvas(fullScale);
+    }, 140);
+  }, [showArchive, archiveLayers, archiveOutlines, peekChart, projector, width, height, drawArchiveCanvas]);
+
+  useEffect(
+    () => () => {
+      if (pendingArchiveRafRef.current !== null) cancelAnimationFrame(pendingArchiveRafRef.current);
+      if (archiveSettleTimerRef.current) clearTimeout(archiveSettleTimerRef.current);
+    },
+    []
+  );
+
+  const toggleArchive = () => {
+    const next = !showArchive;
+    setShowArchive(next);
+    if (next) {
+      // 여러 사진을 한눈에 보도록 전천 모드로
+      setChartMode('all_sky');
+      setZoomLevel(1);
+      setPanOffset({ raDeg: 0, decDeg: 0 });
+    }
+  };
+
   const toggleAlignToPhotoRef = useRef(toggleAlignToPhoto);
   toggleAlignToPhotoRef.current = toggleAlignToPhoto;
   // 누르는 동안 사진 숨기기 (버튼·H 키) — 떼면 다시 보임
@@ -1310,6 +1534,20 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
               }`}
             >
               <Globe className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleArchive}
+              aria-label="분석한 사진 모두 표시"
+              aria-pressed={showArchive}
+              data-tip={`분석한 사진 모두 전천성도에 표시 (보관된 사진 ${archiveEntries.length + 1}장)`}
+              className={`text-xs px-2 py-2 rounded-lg font-semibold transition-all flex items-center space-x-1.5 ${
+                showArchive ? 'bg-rose-950/90 text-rose-200 border border-rose-700/70 shadow-sm' : 'text-slate-400 hover:text-white border border-transparent'
+              }`}
+            >
+              <Images className="w-4 h-4" />
+              <span className="hidden sm:inline">사진 모두</span>
+              <span className="font-mono text-[10px] opacity-80">{archiveEntries.length + 1}</span>
             </button>
           </div>
 
@@ -2109,6 +2347,11 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
           ref={starsCanvasRef}
           className="absolute inset-0 w-full h-full pointer-events-none"
         />
+        {/* 3a. 분석한 사진 모두 (보관된 작업기록) */}
+        <canvas
+          ref={archiveCanvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        />
         {/* 3. 내 사진 오버레이 캔버스 */}
         <canvas
           ref={photoCanvasRef}
@@ -2597,6 +2840,47 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
           )}
 
           </g>
+
+          {/* 분석한 사진 모두: 화각 윤곽 + 이름 (누르면 그 작업을 연다) */}
+          {showArchive && (
+            <g className="archived-photo-outlines">
+              {archiveOutlines.map(({ entry, pts, center }) =>
+                pts.length >= 3 ? (
+                  <g
+                    key={entry.jobId}
+                    style={{ cursor: onOpenArchivedJob ? 'pointer' : undefined }}
+                    onMouseDown={(ev) => ev.stopPropagation()}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onOpenArchivedJob?.(entry.jobId);
+                    }}
+                  >
+                    <title>{`${entry.title} — 눌러서 이 작업 열기`}</title>
+                    <polygon
+                      points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
+                      fill="#fb718514"
+                      stroke="#fb7185"
+                      strokeWidth="1.2"
+                      opacity="0.9"
+                    />
+                    {center && (
+                      <text
+                        x={Math.max(...pts.map((q) => q.x)) + 4}
+                        y={center.y + 3}
+                        fill="#fecdd3"
+                        fontSize="10"
+                        stroke="#020617"
+                        strokeWidth="2.5"
+                        paintOrder="stroke"
+                      >
+                        {entry.title.length > 18 ? `${entry.title.slice(0, 17)}…` : entry.title}
+                      </text>
+                    )}
+                  </g>
+                ) : null
+              )}
+            </g>
+          )}
 
           {/* Photographed Field of View (FOV) Box Plotted on Star Chart */}
           <g className="photo-fov-marker">

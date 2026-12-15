@@ -227,6 +227,7 @@ export const MyAccountJobsDrawer: React.FC<MyAccountJobsDrawerProps> = ({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (!window.confirm('이 작업기록과 보관된 사진을 지울까요? 지우면 되돌릴 수 없습니다.')) return;
                         onDeleteJob(item.jobId);
                       }}
                       className="text-slate-400 hover:text-rose-400 hover:bg-rose-950/50 px-2 py-1.5 rounded-lg transition-colors text-xs flex items-center space-x-1 border border-slate-700/60 hover:border-rose-900/60 cursor-pointer group/del"
@@ -304,13 +305,19 @@ export const MyAccountJobsDrawer: React.FC<MyAccountJobsDrawerProps> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                if (
+                  !window.confirm(
+                    `작업기록 ${sortedJobs.length}개와 보관된 사진을 모두 지우고 초기화할까요?\n초기화하면 되돌릴 수 없습니다.`
+                  )
+                )
+                  return;
                 onClearAllJobs();
               }}
               className="text-xs text-rose-400 hover:text-rose-300 bg-rose-950/40 hover:bg-rose-950/80 px-3 py-1.5 rounded-lg border border-rose-800/60 hover:border-rose-700 transition-colors flex items-center space-x-1.5 font-bold cursor-pointer shadow-sm active:scale-95"
-              title="보관된 모든 작업 히스토리 삭제"
+              title="보관된 모든 작업기록과 사진을 지우고 초기화 (이 버튼을 누르기 전에는 기록이 지워지지 않습니다)"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>전부 삭제</span>
+              <span>초기화</span>
             </button>
           </div>
         )}
