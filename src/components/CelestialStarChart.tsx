@@ -2314,12 +2314,14 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         {/* 1. 하이브리드 실사 배경 (HiPS) 캔버스 */}
         <canvas
           ref={skyCanvasRef}
-          className="absolute inset-0 w-full h-full pointer-events-none"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-[filter,opacity] duration-300"
+          style={showArchive ? { opacity: 0.45, filter: 'brightness(0.55) saturate(0.6)' } : undefined}
         />
         {/* 2. 전천 카탈로그 배경 별 캔버스 (HYG + Tycho-2 + 심우주 인덱스) */}
         <canvas
           ref={starsCanvasRef}
-          className="absolute inset-0 w-full h-full pointer-events-none"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-300"
+          style={showArchive ? { opacity: 0.35 } : undefined}
         />
         {/* 3a. 분석한 사진 모두 (보관된 작업기록) */}
         <canvas
@@ -2335,7 +2337,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
-          className="relative w-full h-full select-none block cursor-grab active:cursor-grabbing"
+          className={`relative w-full h-full select-none block cursor-grab active:cursor-grabbing ${showArchive ? 'chart-archive-dim' : ''}`}
           onMouseMove={handleMouseMove}
           onMouseDown={handleMouseDown}
           onMouseUp={handleMouseUp}
@@ -2346,6 +2348,9 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
             setHoveredDso(null);
           }}
         >
+          {showArchive && (
+            <style>{`.chart-archive-dim > :not(defs):not(style):not(.archived-photo-outlines):not(.photo-fov-marker){opacity:.3;transition:opacity .3s}`}</style>
+          )}
           <defs>
             {/* 사진 영역을 비우는 마스크 (흰색 = 보임, 검정 = 가림) */}
             {photoVisible && (
@@ -2785,47 +2790,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
 
           </g>
 
-          {/* 분석한 사진 모두: 화각 윤곽 + 이름 (누르면 그 작업을 연다) */}
-          {showArchive && (
-            <g className="archived-photo-outlines">
-              {archiveOutlines.map(({ entry, pts, center }) =>
-                pts.length >= 3 ? (
-                  <g
-                    key={entry.jobId}
-                    style={{ cursor: onOpenArchivedJob ? 'pointer' : undefined }}
-                    onMouseDown={(ev) => ev.stopPropagation()}
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      onOpenArchivedJob?.(entry.jobId);
-                    }}
-                  >
-                    <title>{`${entry.title} — 눌러서 이 작업 열기`}</title>
-                    <polygon
-                      points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
-                      fill="#fb718514"
-                      stroke="#fb7185"
-                      strokeWidth="1.2"
-                      opacity="0.9"
-                    />
-                    {center && (
-                      <text
-                        x={Math.max(...pts.map((q) => q.x)) + 4}
-                        y={center.y + 3}
-                        fill="#fecdd3"
-                        fontSize="10"
-                        stroke="#020617"
-                        strokeWidth="2.5"
-                        paintOrder="stroke"
-                      >
-                        {entry.title.length > 18 ? `${entry.title.slice(0, 17)}…` : entry.title}
-                      </text>
-                    )}
-                  </g>
-                ) : null
-              )}
-            </g>
-          )}
-
           {/* Photographed Field of View (FOV) Box Plotted on Star Chart */}
           <g className="photo-fov-marker">
             {/* FOV Polygon outline */}
@@ -2907,6 +2871,58 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
               </text>
             </g>
           </g>
+          {/* 분석한 사진 모두: 화각 윤곽 + 이름 (누르면 그 작업을 연다) */}
+          {showArchive && (
+            <g className="archived-photo-outlines">
+              {archiveOutlines.map(({ entry, pts, center }) =>
+                pts.length >= 3 ? (
+                  <g
+                    key={entry.jobId}
+                    style={{ cursor: onOpenArchivedJob ? 'pointer' : undefined }}
+                    onMouseDown={(ev) => ev.stopPropagation()}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onOpenArchivedJob?.(entry.jobId);
+                    }}
+                  >
+                    <title>{`${entry.title} — 눌러서 이 작업 열기`}</title>
+                    {/* 어두운 바깥 테두리 + 밝은 노란 테두리 + 빛번짐: 어두운 성도 위에서도 또렷하게 */}
+                    <polygon
+                      points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
+                      fill="none"
+                      stroke="#020617"
+                      strokeWidth="5"
+                      strokeLinejoin="round"
+                      opacity="0.85"
+                    />
+                    <polygon
+                      points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
+                      fill="#facc1510"
+                      stroke="#facc15"
+                      strokeWidth="2.2"
+                      strokeLinejoin="round"
+                      filter="url(#line-glow)"
+                    />
+                    {center && (
+                      <text
+                        x={Math.max(...pts.map((q) => q.x)) + 4}
+                        y={center.y + 3}
+                        fill="#fef08a"
+                        fontSize="11"
+                        fontWeight="700"
+                        stroke="#020617"
+                        strokeWidth="3.5"
+                        paintOrder="stroke"
+                      >
+                        {entry.title.length > 18 ? `${entry.title.slice(0, 17)}…` : entry.title}
+                      </text>
+                    )}
+                  </g>
+                ) : null
+              )}
+            </g>
+          )}
+
         </svg>
         {/* 누르는 동안 사진 숨기기 — 누르고 떼면서 사진과 성도 별을 번갈아 비교 */}
         {photoVisible && (
