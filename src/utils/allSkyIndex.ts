@@ -48,13 +48,80 @@ export interface AllSkyIndex {
   // 해시용 quad 코드 (xC, yC, xD, yD) 와 AB 각거리(도)
   codes: Float32Array; // 4 × M
   abDeg: Float32Array; // M
-  bins: Map<number, number[]>;
+  /** 코드 격자 (xC, xD 칸, CSR). 칸 안의 quad 는 yC 순서로 정렬되어 있어 yC 범위를 이분 탐색한다. */
+  grid: CodeGrid;
 }
 
-const CODE_BIN = 0.02;
-const CODE_ORIGIN = -0.3;
-const binKey = (xC: number, xD: number) =>
-  Math.floor((xC - CODE_ORIGIN) / CODE_BIN) * 1000 + Math.floor((xD - CODE_ORIGIN) / CODE_BIN);
+interface CodeGrid {
+  bin: number;
+  x0: number;
+  y0: number;
+  nx: number;
+  ny: number;
+  /** 칸 c 의 quad 는 items[start[c] .. start[c+1]) */
+  start: Int32Array;
+  items: Int32Array;
+  /** items 와 같은 순서의 yC */
+  yC: Float32Array;
+}
+
+/** 허용오차(기본 0.012)와 같은 크기의 칸: 이웃 ±1 칸만 보면 된다 */
+const CODE_BIN = 0.012;
+
+function buildCodeGrid(codes: Float32Array, m: number): CodeGrid {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let q = 0; q < m; q++) {
+    const xC = codes[4 * q];
+    if (!Number.isFinite(xC)) continue;
+    const xD = codes[4 * q + 2];
+    if (xC < minX) minX = xC;
+    if (xC > maxX) maxX = xC;
+    if (xD < minY) minY = xD;
+    if (xD > maxY) maxY = xD;
+  }
+  if (!Number.isFinite(minX)) {
+    return { bin: CODE_BIN, x0: 0, y0: 0, nx: 1, ny: 1, start: new Int32Array(2), items: new Int32Array(0), yC: new Float32Array(0) };
+  }
+  const x0 = minX - CODE_BIN;
+  const y0 = minY - CODE_BIN;
+  const nx = Math.floor((maxX - x0) / CODE_BIN) + 2;
+  const ny = Math.floor((maxY - y0) / CODE_BIN) + 2;
+  const cellOf = new Int32Array(m);
+  const counts = new Int32Array(nx * ny + 1);
+  for (let q = 0; q < m; q++) {
+    const xC = codes[4 * q];
+    if (!Number.isFinite(xC)) {
+      cellOf[q] = -1;
+      continue;
+    }
+    const c = Math.floor((xC - x0) / CODE_BIN) * ny + Math.floor((codes[4 * q + 2] - y0) / CODE_BIN);
+    cellOf[q] = c;
+    counts[c + 1]++;
+  }
+  const start = new Int32Array(nx * ny + 1);
+  for (let c = 0; c < nx * ny; c++) start[c + 1] = start[c] + counts[c + 1];
+  const fill = start.slice(0, nx * ny);
+  const items = new Int32Array(start[nx * ny]);
+  for (let q = 0; q < m; q++) {
+    const c = cellOf[q];
+    if (c >= 0) items[fill[c]++] = q;
+  }
+  // 칸마다 yC 오름차순 정렬
+  const yC = new Float32Array(items.length);
+  for (let c = 0; c < nx * ny; c++) {
+    const a = start[c];
+    const b = start[c + 1];
+    if (b - a > 1) {
+      const part = Array.from(items.subarray(a, b)).sort((p, q) => codes[4 * p + 1] - codes[4 * q + 1]);
+      items.set(part, a);
+    }
+    for (let i = a; i < b; i++) yC[i] = codes[4 * items[i] + 1];
+  }
+  return { bin: CODE_BIN, x0, y0, nx, ny, start, items, yC };
+}
 
 let cached: AllSkyIndex | null = null;
 let loading: Promise<AllSkyIndex | null> | null = null;
@@ -87,7 +154,6 @@ export function buildAllSkyIndexFromBuffers(
   const m = Math.floor(quads.length / 4);
   const codes = new Float32Array(4 * m);
   const abDeg = new Float32Array(m);
-  const bins = new Map<number, number[]>();
 
   for (let q = 0; q < m; q++) {
     const s = [quads[4 * q], quads[4 * q + 1], quads[4 * q + 2], quads[4 * q + 3]];
@@ -110,10 +176,6 @@ export function buildAllSkyIndexFromBuffers(
     codes[4 * q + 2] = code.xD;
     codes[4 * q + 3] = code.yD;
     abDeg[q] = code.scale;
-    const key = binKey(code.xC, code.xD);
-    const list = bins.get(key);
-    if (list) list.push(q);
-    else bins.set(key, [q]);
   }
 
   return {
@@ -127,7 +189,7 @@ export function buildAllSkyIndexFromBuffers(
     quads,
     codes,
     abDeg,
-    bins,
+    grid: buildCodeGrid(codes, m),
   };
 }
 
@@ -353,13 +415,26 @@ export async function solveWithAllSkyIndex(
               const parity = par === 0 ? 1 : -1;
               const yC = parity * iq.yC;
               const yD = parity * iq.yD;
-              const kx0 = Math.floor((iq.xC - CODE_ORIGIN) / CODE_BIN);
-              const ky0 = Math.floor((iq.xD - CODE_ORIGIN) / CODE_BIN);
-              for (let kx = kx0 - 1; kx <= kx0 + 1; kx++)
-                for (let ky = ky0 - 1; ky <= ky0 + 1; ky++) {
-                  const list = idx.bins.get(kx * 1000 + ky);
-                  if (!list) continue;
-                  for (const q of list) {
+              const g = idx.grid;
+              const kx0 = Math.floor((iq.xC - g.x0) / g.bin);
+              const ky0 = Math.floor((iq.xD - g.y0) / g.bin);
+              const yLo = yC - tol;
+              const yHi = yC + tol;
+              const kr = Math.max(1, Math.ceil(tol / g.bin));
+              for (let kx = Math.max(0, kx0 - kr); kx <= Math.min(g.nx - 1, kx0 + kr); kx++)
+                for (let ky = Math.max(0, ky0 - kr); ky <= Math.min(g.ny - 1, ky0 + kr); ky++) {
+                  const cell = kx * g.ny + ky;
+                  const end = g.start[cell + 1];
+                  // 칸 안은 yC 순서: yC − tol 이상인 첫 항목부터 yC + tol 까지만 본다
+                  let lo = g.start[cell];
+                  let hi = end;
+                  while (lo < hi) {
+                    const mid = (lo + hi) >>> 1;
+                    if (g.yC[mid] < yLo) lo = mid + 1;
+                    else hi = mid;
+                  }
+                  for (let it = lo; it < end && g.yC[it] <= yHi; it++) {
+                    const q = g.items[it];
                     const dxC = idx.codes[4 * q] - iq.xC;
                     const dyC = idx.codes[4 * q + 1] - yC;
                     const dxD = idx.codes[4 * q + 2] - iq.xD;

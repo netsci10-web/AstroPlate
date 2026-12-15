@@ -3007,6 +3007,10 @@ function finalizeBlindResult(
   };
 }
 
+/** 배포된 빌드(커밋) 표시 — 실패 안내에 넣어 어떤 버전이 돌았는지 알 수 있게 한다 */
+declare const __APP_BUILD__: string | undefined;
+const APP_BUILD = typeof __APP_BUILD__ !== 'undefined' && __APP_BUILD__ ? __APP_BUILD__ : 'dev';
+
 /** 마지막 전천 인덱스 시도 기록 (실패 안내용) */
 let lastAllSkyAttempt: { ran: boolean; ms: number; wallMs?: number; hinted?: boolean; found?: boolean; note?: string } | null = null;
 
@@ -3947,7 +3951,7 @@ export async function solvePlateLocallyInBrowser(
     const a = lastAllSkyAttempt;
     const diag =
       ` [진단: 힌트 ${hintedRegion ? `'${hintedRegion.matchedLabel}' (RA ${hintedRegion.raDeg.toFixed(1)}°, Dec ${hintedRegion.decDeg.toFixed(1)}°)` : '없음'}` +
-      ` · 전천 인덱스 ${a ? (a.ran ? `${a.hinted ? '힌트 주변' : '전체 하늘'} 탐색 ${a.ms}ms${a.wallMs && a.wallMs > a.ms * 2 + 1000 ? ` (실제 ${Math.round(a.wallMs / 1000)}초 — 탭이 가려져 느려졌을 수 있음)` : ''}` : a.note) : '시도 안 함'}]`;
+      ` · 전천 인덱스 ${a ? (a.ran ? `${a.hinted ? '힌트 주변' : '전체 하늘'} 탐색 ${a.ms}ms${a.wallMs && a.wallMs > a.ms * 2 + 1000 ? ` (실제 ${Math.round(a.wallMs / 1000)}초 — 탭이 가려져 느려졌을 수 있음)` : ''}` : a.note) : '시도 안 함'} · 빌드 ${APP_BUILD}]`;
     throw new Error(
       `플레이트 솔빙 실패: 검출된 별 ${detectedStars.length}개를 내장 인덱스와 대조했지만 ` +
         `astrometry.net 채택 기준(log-odds ≥ ln 10⁹ ≈ 20.7)을 넘는 해를 찾지 못했습니다. ` +
