@@ -1,3 +1,4 @@
+import { useConstellationFigures } from '../utils/constellationFigures';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   ZoomIn,
@@ -469,7 +470,9 @@ export const StarPhotoViewer: React.FC<StarPhotoViewerProps> = ({
   }, [data.annotations, data.imageWidth, data.imageHeight, effectiveDetectedStars, calWidth, calHeight]);
 
   // Compute constellation lines connecting verified catalog stars in the image
+  const constellationFigures = useConstellationFigures();
   const constellationLines = React.useMemo(() => {
+    void constellationFigures; // 88개 별자리 선을 받으면 다시 계산
     const sourceAnnotations = stars.length > 0 ? stars : data.annotations || [];
     if (sourceAnnotations.length === 0 && !cal) return [];
     return getConstellationLinesForImage(
@@ -479,7 +482,7 @@ export const StarPhotoViewer: React.FC<StarPhotoViewerProps> = ({
       calWidth,
       calHeight
     );
-  }, [stars, data.annotations, data.matchedConstellations, cal, calWidth, calHeight]);
+  }, [stars, data.annotations, data.matchedConstellations, cal, calWidth, calHeight, constellationFigures]);
 
   // 천구 좌표 격자 (WCS 로 투영)
   const celestialGrid = React.useMemo(() => {

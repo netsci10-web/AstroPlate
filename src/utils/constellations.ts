@@ -1,5 +1,5 @@
 import { ConstellationDefinition, ConstellationMatch } from '../types/astronomy';
-import { CONSTELLATION_FIGURES } from '../data/celestialCatalog';
+import { getConstellationFigures } from './constellationFigures';
 import { skyCoordsToPixel } from './coordinateMath';
 
 // Comprehensive catalog of all 88 official IAU Constellations with Korean names, centers, and bounds
@@ -1906,11 +1906,27 @@ export function getConstellationLinesForImage(
     imageHeight > 0
   ) {
     const snapRadius = Math.max(18, Math.min(45, Math.hypot(imageWidth, imageHeight) * 0.025));
-    const marginX = imageWidth * 0.1;
-    const marginY = imageHeight * 0.1;
-    const isWideOrMediumField = (calibration.radius || 0) >= 2.5;
+    const inside = (p: { x: number; y: number }) =>
+      p.x >= 0 && p.x <= imageWidth && p.y >= 0 && p.y <= imageHeight;
+    // 끝 별이 사진 안에 있으면 검출된 별 위치로 맞춘다 (사진 밖이면 투영 좌표 그대로)
+    const snap = (p: { x: number; y: number }, fallbackName: string) => {
+      let best = snapRadius;
+      let out = { x: p.x, y: p.y, name: fallbackName };
+      if (!inside(p)) return out;
+      for (const sa of starAnnotations) {
+        const d = Math.hypot(sa.pixelx - p.x, sa.pixely - p.y);
+        if (d < best) {
+          best = d;
+          out = { x: sa.pixelx, y: sa.pixely, name: sa.names?.[0] || fallbackName };
+        }
+      }
+      return out;
+    };
 
-    for (const fig of CONSTELLATION_FIGURES) {
+    // TAN(그노몬) 투영에서 대원은 직선이므로, 두 끝 별을 투영해 사진 사각형으로 자르면 된다.
+    // 예전에는 두 끝 별이 모두 사진 근처(±10%)에 있어야만(넓은 화각은 한쪽만) 선을 그려서,
+    // 사진을 가로지르기만 하는 선(끝 별이 둘 다 사진 밖)은 망원·중간 화각에서 모두 빠졌다.
+    for (const fig of getConstellationFigures()) {
       for (const [ra1, dec1, ra2, dec2] of fig.lines) {
         const pt1 = skyCoordsToPixel(
           ra1,
@@ -1934,106 +1950,24 @@ export function getConstellationLinesForImage(
           calibration.orientation,
           calibration.parity ?? 1
         );
+        // 한쪽 끝이 사진 중심에서 거의 90° 밖이면 투영할 수 없다 (전천 사진이 아니면 사진과 무관)
         if (!pt1 || !pt2) continue;
+        if (!clipLineSegmentToRect(pt1.x, pt1.y, pt2.x, pt2.y, imageWidth, imageHeight)) continue;
 
-        const p1Inside =
-          pt1.x >= -marginX &&
-          pt1.x <= imageWidth + marginX &&
-          pt1.y >= -marginY &&
-          pt1.y <= imageHeight + marginY;
-        const p2Inside =
-          pt2.x >= -marginX &&
-          pt2.x <= imageWidth + marginX &&
-          pt2.y >= -marginY &&
-          pt2.y <= imageHeight + marginY;
-
-        // Only draw official constellation line if both vertices are in/near the frame,
-        // or in wide/medium fields (>= 2.5° radius) if at least one constellation vertex star is inside the frame
-        // and the segment clips cleanly into the image bounds.
-        if (p1Inside && p2Inside) {
-          let x1 = pt1.x;
-          let y1 = pt1.y;
-          let x2 = pt2.x;
-          let y2 = pt2.y;
-          let fromName = `${fig.nameKo} 기준성`;
-          let toName = `${fig.nameKo} 기준성`;
-
-          let bestD1 = snapRadius;
-          let bestD2 = snapRadius;
-          for (const sa of starAnnotations) {
-            const d1 = Math.hypot(sa.pixelx - pt1.x, sa.pixely - pt1.y);
-            if (d1 < bestD1) {
-              bestD1 = d1;
-              x1 = sa.pixelx;
-              y1 = sa.pixely;
-              fromName = sa.names?.[0] || fromName;
-            }
-            const d2 = Math.hypot(sa.pixelx - pt2.x, sa.pixely - pt2.y);
-            if (d2 < bestD2) {
-              bestD2 = d2;
-              x2 = sa.pixelx;
-              y2 = sa.pixely;
-              toName = sa.names?.[0] || toName;
-            }
-          }
-
-          const clipped = clipLineSegmentToRect(x1, y1, x2, y2, imageWidth, imageHeight);
-          if (clipped && Math.hypot(clipped.x2 - clipped.x1, clipped.y2 - clipped.y1) >= 12) {
-            addLineUnique({
-              constellation: fig.code,
-              nameKo: fig.nameKo,
-              fromStar: fromName,
-              toStar: toName,
-              x1: Number(clipped.x1.toFixed(1)),
-              y1: Number(clipped.y1.toFixed(1)),
-              x2: Number(clipped.x2.toFixed(1)),
-              y2: Number(clipped.y2.toFixed(1)),
-            });
-          }
-        } else if (isWideOrMediumField && (p1Inside || p2Inside)) {
-          let x1 = pt1.x;
-          let y1 = pt1.y;
-          let x2 = pt2.x;
-          let y2 = pt2.y;
-          let fromName = `${fig.nameKo} 기준성`;
-          let toName = `${fig.nameKo} 기준성`;
-
-          let bestD1 = snapRadius;
-          let bestD2 = snapRadius;
-          for (const sa of starAnnotations) {
-            if (p1Inside) {
-              const d1 = Math.hypot(sa.pixelx - pt1.x, sa.pixely - pt1.y);
-              if (d1 < bestD1) {
-                bestD1 = d1;
-                x1 = sa.pixelx;
-                y1 = sa.pixely;
-                fromName = sa.names?.[0] || fromName;
-              }
-            }
-            if (p2Inside) {
-              const d2 = Math.hypot(sa.pixelx - pt2.x, sa.pixely - pt2.y);
-              if (d2 < bestD2) {
-                bestD2 = d2;
-                x2 = sa.pixelx;
-                y2 = sa.pixely;
-                toName = sa.names?.[0] || toName;
-              }
-            }
-          }
-
-          const clipped = clipLineSegmentToRect(x1, y1, x2, y2, imageWidth, imageHeight);
-          if (clipped && Math.hypot(clipped.x2 - clipped.x1, clipped.y2 - clipped.y1) >= 24) {
-            addLineUnique({
-              constellation: fig.code,
-              nameKo: fig.nameKo,
-              fromStar: fromName,
-              toStar: toName,
-              x1: Number(clipped.x1.toFixed(1)),
-              y1: Number(clipped.y1.toFixed(1)),
-              x2: Number(clipped.x2.toFixed(1)),
-              y2: Number(clipped.y2.toFixed(1)),
-            });
-          }
+        const a = snap(pt1, `${fig.nameKo} 기준성`);
+        const b = snap(pt2, `${fig.nameKo} 기준성`);
+        const clipped = clipLineSegmentToRect(a.x, a.y, b.x, b.y, imageWidth, imageHeight);
+        if (clipped && Math.hypot(clipped.x2 - clipped.x1, clipped.y2 - clipped.y1) >= 12) {
+          addLineUnique({
+            constellation: fig.code,
+            nameKo: fig.nameKo,
+            fromStar: a.name,
+            toStar: b.name,
+            x1: Number(clipped.x1.toFixed(1)),
+            y1: Number(clipped.y1.toFixed(1)),
+            x2: Number(clipped.x2.toFixed(1)),
+            y2: Number(clipped.y2.toFixed(1)),
+          });
         }
       }
     }
