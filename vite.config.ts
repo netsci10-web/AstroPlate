@@ -7,6 +7,12 @@ export default defineConfig(() => {
   return {
     base: './',
     plugins: [react(), tailwindcss()],
+    define: {
+      // 커밋 7자리 + 빌드 시각 (GitHub Actions 는 GITHUB_SHA 를 준다)
+      __APP_BUILD__: JSON.stringify(
+        `${(process.env.GITHUB_SHA || 'local').slice(0, 7)} ${new Date().toISOString().slice(0, 16).replace('T', ' ')}Z`
+      ),
+    },
     resolve: {
       alias: {
         '@': path.resolve('.'),
