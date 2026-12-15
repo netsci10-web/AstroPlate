@@ -586,3 +586,24 @@ export function renderPhotoLayers(a: {
   }
   return img;
 }
+
+// ─── 앱 전체가 함께 쓰는 실사 타일 보관소 ─────────────────────────────────────
+let sharedStore: HipsTileStore | null = null;
+export function getSharedHipsStore(): HipsTileStore {
+  if (!sharedStore) sharedStore = new HipsTileStore(200);
+  return sharedStore;
+}
+
+/**
+ * '실시간 전천성도' 탭을 누르기 전에 전천 실사 배경을 미리 받아 둔다.
+ * 탭을 열면 기다리지 않고 바로 사진 배경 위에 별자리가 그려진다.
+ */
+export function preloadHipsAllsky(): void {
+  let survey: HipsSurveyId = 'dss2';
+  try {
+    const v = localStorage.getItem('astroplate_chart_survey');
+    const parsed = v ? (JSON.parse(v) as HipsSurveyId) : null;
+    if (parsed && parsed in HIPS_SURVEYS) survey = parsed;
+  } catch {}
+  getSharedHipsStore().getAllsky(survey);
+}
