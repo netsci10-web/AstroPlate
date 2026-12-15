@@ -1,3 +1,4 @@
+import { useConstellationFigures } from '../utils/constellationFigures';
 import React, { useState, useRef, useMemo, useEffect, useLayoutEffect, useCallback } from 'react';
 import {
   Compass,
@@ -36,7 +37,6 @@ import { getCachedChartStars, loadChartStarCatalog, type ChartBgStar } from '../
 import { getLoadedAllSkyIndex, queryAllSkyCone } from '../utils/allSkyIndex';
 import {
   BRIGHT_STARS,
-  CONSTELLATION_FIGURES,
   MILKY_WAY_COORDINATES,
   DEEP_SKY_OBJECTS,
   CatalogStar,
@@ -189,6 +189,9 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   const orientation = cal?.orientation || 0;
   const parity = cal?.parity || 1.0;
 
+  // 88개 별자리 선 (목록 폴더에서 받음; 받기 전에는 내장 31개)
+  const CONSTELLATION_FIGURES = useConstellationFigures();
+
   // Primary matched constellation
   const primaryConstellation = data.matchedConstellations[0];
 
@@ -198,7 +201,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     CONSTELLATION_FIGURES.forEach((f) => codes.add(f.code));
     Object.keys(IAU_CONSTELLATIONS).forEach((c) => codes.add(c));
     return Array.from(codes);
-  }, []);
+  }, [CONSTELLATION_FIGURES]);
 
   // Per-constellation visibility helpers
   const isConstellationLineVisible = useCallback(
@@ -1078,7 +1081,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   // Filtered constellations for rendering lines
   const activeConstellations = useMemo(() => {
     return CONSTELLATION_FIGURES.filter((fig) => isConstellationLineVisible(fig.code));
-  }, [isConstellationLineVisible]);
+  }, [isConstellationLineVisible, CONSTELLATION_FIGURES]);
 
   // Combined list of constellations for the per-constellation selector panel
   const selectorConstellationList = useMemo(() => {
@@ -1114,7 +1117,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         item.code.toLowerCase().includes(q) ||
         item.dsoNames.toLowerCase().includes(q)
     );
-  }, [data.matchedConstellations, primaryConstellation, constellationSearchQuery]);
+  }, [data.matchedConstellations, primaryConstellation, constellationSearchQuery, CONSTELLATION_FIGURES]);
 
   // Count of visible constellations
   const visibleConstellationCount = useMemo(() => {
@@ -1122,7 +1125,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     return CONSTELLATION_FIGURES.filter(
       (f) => isConstellationLineVisible(f.code) || isConstellationLabelVisible(f.code)
     ).length;
-  }, [showConstellationLines, showConstellationNames, isConstellationLineVisible, isConstellationLabelVisible]);
+  }, [showConstellationLines, showConstellationNames, isConstellationLineVisible, isConstellationLabelVisible, CONSTELLATION_FIGURES]);
 
   // Milky way SVG path generator (breaks path across meridian wrap seam)
   const milkyWayPath = useMemo(() => {

@@ -23,7 +23,8 @@
     "namedStars": 3443,
     "hipHd": 98822,
     "allskyStars": 561450,
-    "allskyQuads": 901950
+    "allskyQuads": 901950,
+    "constellationFigures": 88
   },
   "index": {
     "allsky": {
@@ -110,6 +111,10 @@
     "stars/named_stars.json": {
       "sha256": "3d32f4cb5ad9eea7a14b95d19ed717d48f769f2ef8f9a72ae83ca33784e8e249",
       "bytes": 532678
+    },
+    "constellations/lines.json": {
+      "sha256": "7b2316e367e7897683148b854ed529acb1e702d6ad42db7aafad9b6ea19b601d",
+      "bytes": 40326
     }
   }
 }

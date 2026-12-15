@@ -20,6 +20,7 @@ import {
   NebulaPipelineTelemetry,
 } from '../types/astronomy';
 import { BRIGHT_STARS, CONSTELLATION_FIGURES, CatalogStar } from '../data/celestialCatalog';
+import { loadConstellationFigures } from './constellationFigures';
 import {
   IAU_CONSTELLATIONS,
   identifyConstellations,
@@ -3391,6 +3392,8 @@ export async function solvePlateLocallyInBrowser(
   const catalogsReady = ensureSolverCatalogsLoaded();
   // 천체·항성 이름 목록 (주석·이름 힌트용, 실패해도 솔빙은 계속)
   const objectCatalogsReady = ensureObjectCatalogs().catch(() => false);
+  // 88개 별자리 선 (결과 오버레이용, 실패해도 내장 31개로 계속)
+  void loadConstellationFigures();
 
   // Step 1: Run 7-Stage Nebula-Resistant Point-Source Star Extraction (image2xy + White Top-Hat + 2D Mesh + FWHM/Ellipticity Filter)
   onProgress?.({
