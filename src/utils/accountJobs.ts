@@ -11,7 +11,10 @@ export interface RememberedAccountJob {
   } | null;
 }
 
-export const ACCOUNT_JOBS_STORAGE_KEY = 'astroplate_account_jobs';
+// 예전에는 이 목록이 화면 작업기록(App 의 'astroplate_account_jobs')과 같은 자리에 다른 모양으로 저장돼
+// 서로 덮어쓰고, 100개를 넘으면 잘려 나갔다. 이제 따로 두고 개수 제한도 없앤다.
+export const ACCOUNT_JOBS_STORAGE_KEY = 'astroplate_remembered_jobs';
+const HISTORY_STORAGE_KEY = 'astroplate_account_jobs';
 export const DELETED_JOBS_STORAGE_KEY = 'astroplate_deleted_job_ids';
 
 export function getDeletedJobIds(): Set<string> {
@@ -48,7 +51,7 @@ export function isJobDeleted(jobId: number | string): boolean {
 
 export function getRememberedAccountJobs(): RememberedAccountJob[] {
   try {
-    const raw = localStorage.getItem(ACCOUNT_JOBS_STORAGE_KEY);
+    const raw = localStorage.getItem(ACCOUNT_JOBS_STORAGE_KEY) || localStorage.getItem(HISTORY_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     const deleted = getDeletedJobIds();
@@ -66,7 +69,18 @@ export function saveRememberedAccountJobs(jobs: RememberedAccountJob[]): void {
   try {
     const deleted = getDeletedJobIds();
     const filtered = jobs.filter((j) => j && j.jobId && !deleted.has(String(j.jobId)));
-    localStorage.setItem(ACCOUNT_JOBS_STORAGE_KEY, JSON.stringify(filtered.slice(0, 100)));
+    localStorage.setItem(ACCOUNT_JOBS_STORAGE_KEY, JSON.stringify(
+        filtered.map((j) => ({
+          jobId: j.jobId,
+          filename: j.filename,
+          status: j.status,
+          objects: j.objects,
+          dateAdded: j.dateAdded,
+          calibration: j.calibration
+            ? { ra: j.calibration.ra, dec: j.calibration.dec, radius: j.calibration.radius }
+            : null,
+        }))
+      ));
   } catch (e) {
     console.error('Failed to save remembered account jobs:', e);
   }
@@ -120,12 +134,12 @@ export function deleteRememberedAccountJob(jobId: number | string): RememberedAc
 
   // Clean from raw storage as well
   try {
-    const raw = localStorage.getItem(ACCOUNT_JOBS_STORAGE_KEY);
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         const cleaned = parsed.filter((item: any) => String(item.jobId) !== strId && item.id !== `job_${strId}`);
-        localStorage.setItem(ACCOUNT_JOBS_STORAGE_KEY, JSON.stringify(cleaned));
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(cleaned));
       }
     }
     localStorage.removeItem('astroplate_user_history');
@@ -144,6 +158,7 @@ export function clearAllRememberedAccountJobs(currentJobs: (number | string)[] =
     const allIds = [...current.map((j) => j.jobId), ...currentJobs];
     markAllJobsAsDeleted(allIds);
     localStorage.removeItem(ACCOUNT_JOBS_STORAGE_KEY);
+    localStorage.removeItem(HISTORY_STORAGE_KEY);
     localStorage.removeItem('astroplate_user_history');
   } catch (e) {}
 

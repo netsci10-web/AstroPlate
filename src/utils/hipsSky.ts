@@ -542,3 +542,47 @@ export function renderPhotoLayer(a: {
   }
   return img;
 }
+
+/**
+ * 사진 여러 장을 한 장의 투명 층에 그린다 (분석한 사진 모두 보기).
+ * 사진마다 화면에서 차지하는 범위(bbox)만 계산하고, 겹치면 목록 뒤쪽 사진이 위에 온다.
+ */
+export function renderPhotoLayers(a: {
+  outW: number;
+  outH: number;
+  toSky: (px: number, py: number) => { ra: number; dec: number } | null;
+  photos: { photo: PhotoLayer; bbox: { x0: number; y0: number; x1: number; y1: number } }[];
+}): ImageData {
+  const { outW, outH } = a;
+  const img = new ImageData(outW, outH);
+  const px = img.data;
+  for (const { photo: ph, bbox } of a.photos) {
+    const x0 = Math.max(0, Math.floor(bbox.x0));
+    const y0 = Math.max(0, Math.floor(bbox.y0));
+    const x1 = Math.min(outW, Math.ceil(bbox.x1));
+    const y1 = Math.min(outH, Math.ceil(bbox.y1));
+    if (x1 <= x0 || y1 <= y0) continue;
+    const alpha = Math.round(Math.min(1, Math.max(0, ph.opacity)) * 255);
+    const cosR = Math.cos(ph.radiusDeg * D2R);
+    const sinPd = Math.sin(ph.centerDec * D2R);
+    const cosPd = Math.cos(ph.centerDec * D2R);
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const s = a.toSky(x + 0.5, y + 0.5);
+        if (!s) continue;
+        const cosSep =
+          Math.sin(s.dec * D2R) * sinPd + Math.cos(s.dec * D2R) * cosPd * Math.cos((s.ra - ph.centerRa) * D2R);
+        if (cosSep < cosR) continue;
+        const p = ph.project(s.ra, s.dec);
+        if (!p || p.x < 0 || p.y < 0 || p.x >= ph.w - 0.5 || p.y >= ph.h - 0.5) continue;
+        const pi = 4 * ((p.y | 0) * ph.w + (p.x | 0));
+        const o = 4 * (y * outW + x);
+        px[o] = ph.data[pi];
+        px[o + 1] = ph.data[pi + 1];
+        px[o + 2] = ph.data[pi + 2];
+        px[o + 3] = alpha;
+      }
+    }
+  }
+  return img;
+}

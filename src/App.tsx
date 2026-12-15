@@ -58,8 +58,13 @@ import {
 import {
   IDB_PREFIX,
   clearJobImages,
+  clearJobRecords,
   deleteJobImages,
+  deleteJobRecord,
+  getAllJobRecords,
   getJobImage,
+  isStoragePersisted,
+  putJobRecords,
   getOriginalFile,
   idbRef,
   putJobImage,
@@ -86,24 +91,35 @@ function toStorableHistory(items: AnalysisHistoryItem[]): AnalysisHistoryItem[] 
   });
 }
 
-/** 기록 저장. 그래도 가득 차면 오래된 작업의 세부 분석값(solvedData)부터 덜어 낸다 */
+/**
+ * 기록 저장.
+ * - 원본: 사진과 같은 보관함(IndexedDB 'job_records')에 기록 전체를 넣는다. 크기 제한에 걸려 덜어 내는 일이 없다.
+ * - 빠른 목록용 사본: localStorage. 가득 차면 세부 분석값만 뺀 가벼운 목록을 두고, 기록 자체는 절대 지우지 않는다.
+ * 기록은 '초기화' 또는 그 작업의 '삭제'를 눌렀을 때만 지워진다.
+ */
 function persistHistory(items: AnalysisHistoryItem[]): void {
-  let list = toStorableHistory(items);
-  for (let tries = 0; tries < 60; tries++) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      return;
-    } catch {
-      const idx = [...list].reverse().findIndex((x) => x.solvedData);
-      if (idx < 0) {
-        if (list.length <= 1) return;
-        list = list.slice(0, -1);
-      } else {
-        const i = list.length - 1 - idx;
-        list = list.map((x, k) => (k === i ? { ...x, solvedData: undefined } : x));
-      }
-    }
+  const list = toStorableHistory(items);
+  void putJobRecords(list);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return;
+  } catch {}
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.map((x) => ({ ...x, solvedData: undefined }))));
+  } catch {
+    // 사본을 못 써도 보관함 원본은 남아 있다
   }
+}
+
+function sortHistory(items: AnalysisHistoryItem[]): AnalysisHistoryItem[] {
+  return [...items].sort((a, b) => {
+    const timeA = typeof a.timestamp === 'number' && !isNaN(a.timestamp) ? a.timestamp : 0;
+    const timeB = typeof b.timestamp === 'number' && !isNaN(b.timestamp) ? b.timestamp : 0;
+    if (timeB !== timeA) return timeB - timeA;
+    const numA = Number(String(a.jobId).replace(/\D/g, '')) || 0;
+    const numB = Number(String(b.jobId).replace(/\D/g, '')) || 0;
+    return numB - numA;
+  });
 }
 
 /** 기록의 사진(data:·blob:)을 보관함에 넣는다. 이미 있는 blob: 은 건너뜀 */
@@ -556,19 +572,39 @@ export default function App() {
       });
 
     setAccountJobs(validLocalJobs);
-    // 예전 기록(data: 사진이 localStorage 에 그대로 든 것)은 보관함으로 옮기고, 'idb:' 표시는 화면용 주소로 되살린다
+    // 보관함(IndexedDB)의 기록과 합친다 — 보관함 쪽이 원본(세부 분석값까지 온전함).
+    // localStorage 에만 있던 예전 기록과 data: 사진은 보관함으로 옮기고, 'idb:' 표시는 화면용 주소로 되살린다.
     void (async () => {
-      const needsMigration = validLocalJobs.some((j) => isLocalImage(j.imageUrl) || isLocalImage(j.rawImageUrl) || isLocalImage(j.solvedData?.rawImageUrl));
-      for (const j of validLocalJobs) await storeHistoryImages(j);
-      const hydrated = await Promise.all(validLocalJobs.map(hydrateHistoryItem));
+      void isStoragePersisted();
+      const stored = (await getAllJobRecords<AnalysisHistoryItem>()).filter(
+        (r) => r && r.jobId && !isJobDeleted(r.jobId)
+      );
+      const storedIds = new Set(stored.map((r) => String(r.jobId)));
+      const merged = new Map<string, AnalysisHistoryItem>();
+      for (const j of validLocalJobs) merged.set(String(j.jobId), j);
+      for (const r of stored) {
+        const local = merged.get(String(r.jobId));
+        merged.set(String(r.jobId), local && !r.solvedData && local.solvedData ? { ...r, solvedData: local.solvedData } : r);
+      }
+      const all = sortHistory([...merged.values()]);
+      for (const j of all) await storeHistoryImages(j);
+      const toMigrate = validLocalJobs.filter(
+        (j) => !storedIds.has(String(j.jobId)) || isLocalImage(j.imageUrl) || isLocalImage(j.rawImageUrl) || isLocalImage(j.solvedData?.rawImageUrl)
+      );
+      if (toMigrate.length > 0) await putJobRecords(toStorableHistory(toMigrate));
+      const hydrated = await Promise.all(all.map(hydrateHistoryItem));
       setAccountJobs((cur) => {
-        const byId = new Map(hydrated.map((h) => [String(h.jobId), h]));
-        return cur.map((c) => {
-          const h = byId.get(String(c.jobId));
-          return h && (c.imageUrl?.startsWith(IDB_PREFIX) || c.rawImageUrl?.startsWith(IDB_PREFIX) || c.solvedData?.rawImageUrl?.startsWith(IDB_PREFIX)) ? h : c;
+        // 그사이 새로 분석된 작업은 그대로 두고 앞에 둔다
+        const hydratedIds = new Set(hydrated.map((h) => String(h.jobId)));
+        const fresh = cur.filter((c) => !hydratedIds.has(String(c.jobId)) && !storedIds.has(String(c.jobId)) && !validLocalJobs.some((v) => String(v.jobId) === String(c.jobId)));
+        const curById = new Map(cur.map((c) => [String(c.jobId), c]));
+        const kept = hydrated.map((h) => {
+          const c = curById.get(String(h.jobId));
+          // 화면에서 이미 바뀐(새로 분석된) 기록이면 그쪽을 쓴다
+          return c && (c.timestamp ?? 0) > (h.timestamp ?? 0) ? c : h;
         });
+        return sortHistory([...fresh, ...kept]);
       });
-      if (needsMigration) persistHistory(validLocalJobs);
     })();
     setSolvedData(null);
     setActiveJobId(null);
@@ -1033,6 +1069,7 @@ export default function App() {
   const handleDeleteAccountJob = (jobId: string | number) => {
     deleteRememberedAccountJob(jobId);
     void deleteJobImages(jobId);
+    void deleteJobRecord(jobId);
     setAccountJobs((prev) => {
       const updated = prev.filter(
         (item) => String(item.jobId) !== String(jobId) && item.id !== `job_${jobId}`
@@ -1062,6 +1099,7 @@ export default function App() {
     const ids = accountJobs.map((j) => j.jobId);
     clearAllRememberedAccountJobs(ids);
     void clearJobImages();
+    void clearJobRecords();
     setAccountJobs([]);
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -1309,6 +1347,10 @@ export default function App() {
           <section aria-label="실시간 전천성도" className="flex-1 min-h-0 flex flex-col">
             <CelestialStarChart
               data={solvedData}
+              archivedJobs={accountJobs}
+              onOpenArchivedJob={(jobId) => {
+                loadJobData(jobId, undefined, true);
+              }}
               onSelectConstellation={(code) => {
                 console.log('Selected constellation:', code);
               }}
