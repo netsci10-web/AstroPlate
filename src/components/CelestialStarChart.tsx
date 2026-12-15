@@ -532,13 +532,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
 
   // SVG points string for photo FOV polygon
   const photoCenterPx = proj(centerRa, centerDec) ?? OFF;
-  const primaryLabelPx =
-    (primaryConstellation &&
-      proj(
-        IAU_CONSTELLATIONS[primaryConstellation.code]?.raHours * 15 || centerRa,
-        IAU_CONSTELLATIONS[primaryConstellation.code]?.decDeg || centerDec
-      )) ||
-    OFF;
 
   // 사진 화각 윤곽: 모서리 사이를 잘게 나눠 투영 (방위 투영에서는 변이 휘어 보일 수 있음)
   const fovPolygonXY = useMemo(() => {
@@ -2660,23 +2653,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
               </>
             )}
 
-            <g mask={photoMaskOn ? 'url(#photo-clear-mask)' : undefined}>
-            {/* Connecting Guide Line to Primary Constellation (shown only when primary constellation label is visible) */}
-            {primaryConstellation && isConstellationLabelVisible(primaryConstellation.code) && segmentOk(proj(centerRa, centerDec), proj(IAU_CONSTELLATIONS[primaryConstellation.code]?.raHours * 15 || centerRa, IAU_CONSTELLATIONS[primaryConstellation.code]?.decDeg || centerDec)) && (
-              <line
-                x1={photoCenterPx.x}
-                y1={photoCenterPx.y}
-                x2={primaryLabelPx.x}
-                y2={primaryLabelPx.y}
-                stroke="#38bdf8"
-                strokeWidth="2"
-                strokeDasharray="4 3"
-                opacity="0.9"
-                filter="url(#line-glow)"
-              />
-            )}
-
-            </g>
+            {/* (사진 중심 → 대표 별자리 이름을 잇던 점선 안내선은 사용자 요청으로 없앰) */}
 
             {/* High-Contrast FOV Callout Label */}
             <g
