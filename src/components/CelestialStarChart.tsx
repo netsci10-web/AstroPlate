@@ -170,7 +170,8 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
       localStorage.setItem('astroplate_chart_photoOpacity', JSON.stringify(photoOpacity));
     } catch {}
   }, [showHybridSky, hipsSurvey, skyOpacity, showPhotoOverlay, photoOpacity, projection, neighborLineOpacity, neighborLabelOpacity, neighborLabelSize]);
-  const [theme, setTheme] = useState<ChartTheme>('deep_navy');
+  // 배경 테마 선택은 없앴다 (실사 배경 위에서는 의미가 없음) — 기본 '심우주'로 고정
+  const theme: ChartTheme = 'deep_navy';
   const [showControlsMenu, setShowControlsMenu] = useState(false);
 
   // Per-constellation visibility state (allows hiding specific constellation lines and/or labels)
@@ -947,6 +948,20 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   // ─── 분석한 사진 모두 보기 (보관된 작업기록의 사진을 풀린 위치에 한꺼번에) ───
   const archiveCanvasRef = useRef<HTMLCanvasElement>(null);
   const [showArchive, setShowArchive] = useState(false);
+  // '사진 모두'일 때 성도(사진을 뺀 모든 표시)의 밝기 — 기억해 둔다
+  const [archiveChartBrightness, setArchiveChartBrightness] = useState<number>(() => {
+    try {
+      const v = Number(localStorage.getItem('astroplate_chart_archive_brightness'));
+      return Number.isFinite(v) && v > 0 && v <= 1 ? v : 0.35;
+    } catch {
+      return 0.35;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('astroplate_chart_archive_brightness', String(archiveChartBrightness));
+    } catch {}
+  }, [archiveChartBrightness]);
   type ArchiveEntry = {
     jobId: string;
     title: string;
@@ -998,7 +1013,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
           img.crossOrigin = 'anonymous';
           img.onload = () => {
             try {
-              const k = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
+              const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
               const c = document.createElement('canvas');
               c.width = Math.max(1, Math.round(img.naturalWidth * k));
               c.height = Math.max(1, Math.round(img.naturalHeight * k));
@@ -1056,6 +1071,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     if (!showArchive) return [];
     return archiveEntries.map((e) => {
       const pts: { x: number; y: number }[] = [];
+      const sky: { ra: number; dec: number }[] = [];
       let broken = false;
       for (let i = 0; i < e.corners.length; i++) {
         const a = e.corners[i];
@@ -1065,16 +1081,27 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         if (dRa < -180) dRa += 360;
         for (let k = 0; k < 6; k++) {
           const t = k / 6;
-          const q = projector.project(a.ra + dRa * t, a.dec + (b.dec - a.dec) * t);
-          if (q) pts.push(q);
-          else broken = true;
+          const ra = a.ra + dRa * t;
+          const dec = a.dec + (b.dec - a.dec) * t;
+          const q = projector.project(ra, dec);
+          if (q) {
+            pts.push(q);
+            sky.push({ ra, dec });
+          } else broken = true;
         }
       }
-      // 화면 가장자리(경도 이음매)에 걸쳐 크게 찢어진 윤곽은 그리지 않는다
-      if (pts.length >= 3) {
-        const xs = pts.map((q) => q.x);
-        const ys = pts.map((q) => q.y);
-        if (Math.max(...xs) - Math.min(...xs) > width * 0.5 || Math.max(...ys) - Math.min(...ys) > height * 0.5) broken = true;
+      // 원통형 투영에서 경도 이음매(화면 좌우 끝)에 걸려 찢어진 윤곽만 뺀다:
+      // 이웃한 두 점의 화면 거리가 하늘 거리로 기대되는 값보다 훨씬 크면 이음매를 건넌 것이다.
+      // (예전에는 윤곽이 화면 절반보다 크면 뺐는데, 그러면 크게 확대했을 때 사진이 사라졌다)
+      if (projector.cylindrical && pts.length >= 3) {
+        for (let i = 0; i < pts.length && !broken; i++) {
+          const j = (i + 1) % pts.length;
+          let dRa = sky[j].ra - sky[i].ra;
+          if (dRa > 180) dRa -= 360;
+          if (dRa < -180) dRa += 360;
+          const expect = (Math.abs(dRa) + Math.abs(sky[j].dec - sky[i].dec)) / projector.degPerPx;
+          if (Math.hypot(pts[j].x - pts[i].x, pts[j].y - pts[i].y) > expect * 3 + 40) broken = true;
+        }
       }
       const center = projector.project(e.cal.ra, e.cal.dec);
       return { entry: e, pts: broken ? [] : pts, center };
@@ -1265,6 +1292,8 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     ro.observe(el);
     // React 의 onWheel 은 passive 라 페이지 스크롤을 막지 못하므로 직접 등록
     const onWheel = (e: WheelEvent) => {
+      // 성도 위에 띄운 조절 상자(밝기 슬라이더 등) 위에서는 확대·축소하지 않음
+      if ((e.target as HTMLElement | null)?.closest?.('[data-chart-overlay]')) return;
       e.preventDefault();
       zoomBy(e.deltaY < 0 ? 1.25 : 1 / 1.25);
     };
@@ -1988,27 +2017,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
 
                 </div>
 
-                {/* 5. Background Theme */}
-                <div className="space-y-1.5 pt-1 border-t border-slate-800">
-                  <label className="text-slate-300 font-medium block">성도 배경 테마</label>
-                  <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                    {[
-                      { id: 'deep_navy', label: '🌌 심우주' },
-                      { id: 'true_black', label: '🌑 트루블랙' },
-                      { id: 'blueprint', label: '🗺️ 청사진' },
-                    ].map((th) => (
-                      <button
-                        key={th.id}
-                        onClick={() => setTheme(th.id as ChartTheme)}
-                        className={`py-1 text-center rounded-lg text-[11px] font-medium transition-all ${
-                          theme === th.id ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        {th.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
             )}
           </div>
@@ -2314,12 +2322,14 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         {/* 1. 하이브리드 실사 배경 (HiPS) 캔버스 */}
         <canvas
           ref={skyCanvasRef}
-          className="absolute inset-0 w-full h-full pointer-events-none"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-[filter,opacity] duration-300"
+          style={showArchive ? { filter: `brightness(${archiveChartBrightness}) saturate(${0.5 + archiveChartBrightness * 0.5})` } : undefined}
         />
         {/* 2. 전천 카탈로그 배경 별 캔버스 (HYG + Tycho-2 + 심우주 인덱스) */}
         <canvas
           ref={starsCanvasRef}
-          className="absolute inset-0 w-full h-full pointer-events-none"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-300"
+          style={showArchive ? { opacity: archiveChartBrightness } : undefined}
         />
         {/* 3a. 분석한 사진 모두 (보관된 작업기록) */}
         <canvas
@@ -2335,7 +2345,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
-          className="relative w-full h-full select-none block cursor-grab active:cursor-grabbing"
+          className={`relative w-full h-full select-none block cursor-grab active:cursor-grabbing ${showArchive ? 'chart-archive-dim' : ''}`}
           onMouseMove={handleMouseMove}
           onMouseDown={handleMouseDown}
           onMouseUp={handleMouseUp}
@@ -2346,6 +2356,9 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
             setHoveredDso(null);
           }}
         >
+          {showArchive && (
+            <style>{`.chart-archive-dim > :not(defs):not(style):not(.archived-photo-outlines):not(.photo-fov-marker){opacity:${archiveChartBrightness.toFixed(2)}}`}</style>
+          )}
           <defs>
             {/* 사진 영역을 비우는 마스크 (흰색 = 보임, 검정 = 가림) */}
             {photoVisible && (
@@ -2785,47 +2798,6 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
 
           </g>
 
-          {/* 분석한 사진 모두: 화각 윤곽 + 이름 (누르면 그 작업을 연다) */}
-          {showArchive && (
-            <g className="archived-photo-outlines">
-              {archiveOutlines.map(({ entry, pts, center }) =>
-                pts.length >= 3 ? (
-                  <g
-                    key={entry.jobId}
-                    style={{ cursor: onOpenArchivedJob ? 'pointer' : undefined }}
-                    onMouseDown={(ev) => ev.stopPropagation()}
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      onOpenArchivedJob?.(entry.jobId);
-                    }}
-                  >
-                    <title>{`${entry.title} — 눌러서 이 작업 열기`}</title>
-                    <polygon
-                      points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
-                      fill="#fb718514"
-                      stroke="#fb7185"
-                      strokeWidth="1.2"
-                      opacity="0.9"
-                    />
-                    {center && (
-                      <text
-                        x={Math.max(...pts.map((q) => q.x)) + 4}
-                        y={center.y + 3}
-                        fill="#fecdd3"
-                        fontSize="10"
-                        stroke="#020617"
-                        strokeWidth="2.5"
-                        paintOrder="stroke"
-                      >
-                        {entry.title.length > 18 ? `${entry.title.slice(0, 17)}…` : entry.title}
-                      </text>
-                    )}
-                  </g>
-                ) : null
-              )}
-            </g>
-          )}
-
           {/* Photographed Field of View (FOV) Box Plotted on Star Chart */}
           <g className="photo-fov-marker">
             {/* FOV Polygon outline */}
@@ -2907,6 +2879,58 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
               </text>
             </g>
           </g>
+          {/* 분석한 사진 모두: 화각 윤곽 + 이름 (누르면 그 작업을 연다) */}
+          {showArchive && (
+            <g className="archived-photo-outlines">
+              {archiveOutlines.map(({ entry, pts, center }) =>
+                pts.length >= 3 ? (
+                  <g
+                    key={entry.jobId}
+                    style={{ cursor: onOpenArchivedJob ? 'pointer' : undefined }}
+                    onMouseDown={(ev) => ev.stopPropagation()}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onOpenArchivedJob?.(entry.jobId);
+                    }}
+                  >
+                    <title>{`${entry.title} — 눌러서 이 작업 열기`}</title>
+                    {/* 어두운 바깥 테두리 + 밝은 노란 테두리 + 빛번짐: 어두운 성도 위에서도 또렷하게 */}
+                    <polygon
+                      points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
+                      fill="none"
+                      stroke="#020617"
+                      strokeWidth="5"
+                      strokeLinejoin="round"
+                      opacity="0.85"
+                    />
+                    <polygon
+                      points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
+                      fill="#facc1510"
+                      stroke="#facc15"
+                      strokeWidth="2.2"
+                      strokeLinejoin="round"
+                      filter="url(#line-glow)"
+                    />
+                    {center && (
+                      <text
+                        x={Math.max(...pts.map((q) => q.x)) + 4}
+                        y={center.y + 3}
+                        fill="#fef08a"
+                        fontSize="11"
+                        fontWeight="700"
+                        stroke="#020617"
+                        strokeWidth="3.5"
+                        paintOrder="stroke"
+                      >
+                        {entry.title.length > 18 ? `${entry.title.slice(0, 17)}…` : entry.title}
+                      </text>
+                    )}
+                  </g>
+                ) : null
+              )}
+            </g>
+          )}
+
         </svg>
         {/* 누르는 동안 사진 숨기기 — 누르고 떼면서 사진과 성도 별을 번갈아 비교 */}
         {photoVisible && (
@@ -2983,6 +3007,28 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
             −
           </button>
         </div>
+        {/* '사진 모두' 성도 밝기 조절 (사진·사진 테두리는 조절에서 빠짐) */}
+        {showArchive && (
+          <div
+            className="absolute left-1/2 -translate-x-1/2 bottom-12 sm:bottom-4 z-20 flex items-center gap-3 px-4 py-2 rounded-2xl bg-slate-950/85 backdrop-blur-md border border-slate-700 shadow-xl text-xs text-slate-200"
+            onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            data-chart-overlay
+          >
+            <span className="whitespace-nowrap font-semibold">성도 밝기</span>
+            <input
+              type="range"
+              min={0.05}
+              max={1}
+              step={0.05}
+              value={archiveChartBrightness}
+              onChange={(e) => setArchiveChartBrightness(Number(e.target.value))}
+              aria-label="성도 밝기 (사진 제외)"
+              className="w-40 sm:w-56 accent-amber-400 cursor-pointer"
+            />
+            <span className="w-9 text-right font-mono text-[11px] text-amber-300">{Math.round(archiveChartBrightness * 100)}%</span>
+          </div>
+        )}
         {showHybridSky && (
           <div className="absolute left-3 bottom-3 flex items-center gap-2 text-[10px] pointer-events-none">
             <span className="px-2 py-1 rounded-lg bg-slate-950/80 border border-slate-700 text-slate-300">
