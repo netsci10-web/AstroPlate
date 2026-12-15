@@ -24,6 +24,13 @@ import {
   LocateFixed,
   ScanSearch,
   RotateCw,
+  Layers,
+  Star,
+  Grid3x3,
+  Palette,
+  Type,
+  Contrast,
+  Image as ImageIcon,
   Images,
 } from 'lucide-react';
 import { SolvedAstroData } from '../types/astronomy';
@@ -64,6 +71,92 @@ interface GridPolyline {
   value: number;
   segs: { x: number; y: number }[][];
 }
+
+// ─── 성도 설정 창의 작은 부품들 ─────────────────────────────────────────────
+const PanelSection: React.FC<{ icon: React.ReactNode; title: string; hint?: string; tint?: string; last?: boolean; children: React.ReactNode }> = ({
+  icon,
+  title,
+  hint,
+  tint = 'text-slate-200',
+  last,
+  children,
+}) => (
+  <section className={`space-y-2 ${last ? '' : 'pb-3 border-b border-slate-800'}`}>
+    <h4 className={`flex items-center gap-1.5 text-[11px] font-bold tracking-wide ${tint}`}>
+      {icon}
+      <span>{title}</span>
+      {hint && <span className="ml-auto text-[10px] font-normal text-slate-500">{hint}</span>}
+    </h4>
+    {children}
+  </section>
+);
+
+const ToggleRow: React.FC<{ icon: React.ReactNode; label: string; checked: boolean; onChange: (v: boolean) => void; sub?: boolean }> = ({
+  icon,
+  label,
+  checked,
+  onChange,
+  sub,
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    onClick={() => onChange(!checked)}
+    className={`w-full flex items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-slate-800/60 ${sub ? 'pl-6' : ''}`}
+  >
+    <span className="w-4 flex justify-center shrink-0">{icon}</span>
+    <span className={`flex-1 ${sub ? 'text-[11px] text-slate-400' : 'text-slate-200'}`}>{label}</span>
+    <span className={`relative w-8 h-[18px] rounded-full transition-colors shrink-0 ${checked ? 'bg-sky-500' : 'bg-slate-700'}`}>
+      <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${checked ? 'left-[16px]' : 'left-[2px]'}`} />
+    </span>
+  </button>
+);
+
+const SliderRow: React.FC<{ label: string; value: number; min: number; max: number; onChange: (v: number) => void; accent: string }> = ({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+  accent,
+}) => (
+  <label className="flex items-center gap-2 pl-6 pr-1 text-slate-300">
+    <span className="w-16 shrink-0 text-[11px]">{label}</span>
+    <input type="range" min={min} max={max} step={0.05} value={value} onChange={(e) => onChange(Number(e.target.value))} className={`flex-1 ${accent}`} />
+    <span className="w-9 text-right font-mono text-[10px] text-slate-400">{Math.round(value * 100)}%</span>
+  </label>
+);
+
+const FieldRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex items-center gap-2 pl-1">
+    <span className="w-16 shrink-0 text-[11px] text-slate-300">{label}</span>
+    <div className="flex-1">{children}</div>
+  </div>
+);
+
+const Segmented: React.FC<{ value: string; onChange: (v: string) => void; color: string; options: { id: string; label: string; title?: string }[] }> = ({
+  value,
+  onChange,
+  color,
+  options,
+}) => (
+  <div className="flex gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+    {options.map((o) => (
+      <button
+        key={o.id}
+        type="button"
+        title={o.title}
+        onClick={() => onChange(o.id)}
+        className={`flex-1 py-1 rounded-lg text-[10.5px] font-medium transition-all ${
+          value === o.id ? `${color} text-white shadow` : 'text-slate-400 hover:text-white hover:bg-slate-800'
+        }`}
+      >
+        {o.label}
+      </button>
+    ))}
+  </div>
+);
 
 export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   data,
@@ -1724,11 +1817,11 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
 
             {/* Dropdown Menu for Visual Clarity */}
             {showControlsMenu && (
-              <div className="absolute left-0 mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-4 z-40 space-y-3.5 text-xs">
+              <div className="absolute left-0 mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-4 z-40 space-y-3 text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                   <span className="font-bold text-white flex items-center space-x-1.5">
-                    <Eye className="w-4 h-4 text-sky-400" />
-                    <span>별자리 및 딥스카이 시인성 설정</span>
+                    <Sliders className="w-4 h-4 text-sky-400" />
+                    <span>성도 표시 설정</span>
                   </span>
                   <button
                     onClick={() => setShowControlsMenu(false)}
@@ -1738,284 +1831,146 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                   </button>
                 </div>
 
-                {/* 0. 하이브리드 실사 배경 */}
-                <div className="space-y-2 pb-2 border-b border-slate-800">
-                  <label className="flex items-center justify-between text-slate-200 font-medium cursor-pointer">
-                    <span>하이브리드 실사 배경 (HiPS)</span>
-                    <input
-                      type="checkbox"
-                      checked={showHybridSky}
-                      onChange={(e) => setShowHybridSky(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"
-                    />
-                  </label>
+                {/* ① 표시할 것 — 가장 자주 쓰는 켜기/끄기 */}
+                <PanelSection icon={<Layers className="w-3.5 h-3.5" />} title="표시할 것" tint="text-sky-300">
+                  <ToggleRow
+                    icon={<GitCommit className="w-3.5 h-3.5 text-sky-400" />}
+                    label="별자리 선"
+                    checked={showConstellationLines && lineStyle !== 'off'}
+                    onChange={(v) => {
+                      setShowConstellationLines(v);
+                      if (v && lineStyle === 'off') setLineStyle('glow');
+                    }}
+                  />
+                  <ToggleRow
+                    icon={<Tag className="w-3.5 h-3.5 text-sky-400" />}
+                    label="별자리 이름"
+                    checked={showConstellationNames}
+                    onChange={setShowConstellationNames}
+                  />
+                  <ToggleRow
+                    icon={<Sparkles className="w-3.5 h-3.5 text-emerald-400" />}
+                    label="딥스카이 천체 (M·NGC·IC)"
+                    checked={showDeepSkyObjects}
+                    onChange={setShowDeepSkyObjects}
+                  />
+                  {showDeepSkyObjects && (
+                    <ToggleRow sub icon={<Type className="w-3 h-3 text-emerald-400/80" />} label="천체 이름" checked={showDsoLabels} onChange={setShowDsoLabels} />
+                  )}
+                  <ToggleRow icon={<Star className="w-3.5 h-3.5 text-amber-300" />} label="별" checked={showStars} onChange={setShowStars} />
+                  {showStars && (
+                    <ToggleRow sub icon={<Type className="w-3 h-3 text-amber-300/80" />} label="밝은 별 이름" checked={showStarNames} onChange={setShowStarNames} />
+                  )}
+                  <ToggleRow icon={<Grid3x3 className="w-3.5 h-3.5 text-slate-400" />} label="적경·적위 격자" checked={showGrid} onChange={setShowGrid} />
+                </PanelSection>
+
+                {/* ② 배경과 내 사진 */}
+                <PanelSection icon={<ImageIcon className="w-3.5 h-3.5" />} title="배경과 내 사진" tint="text-emerald-300">
+                  <ToggleRow
+                    icon={<Globe2 className="w-3.5 h-3.5 text-emerald-400" />}
+                    label="실사 하늘 배경 (HiPS)"
+                    checked={showHybridSky}
+                    onChange={setShowHybridSky}
+                  />
                   {showHybridSky && (
                     <>
-                      <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                        {(Object.keys(HIPS_SURVEYS) as HipsSurveyId[]).map((id) => (
-                          <button
-                            key={id}
-                            onClick={() => setHipsSurvey(id)}
-                            className={`py-1 rounded-lg text-[10px] font-medium ${
-                              hipsSurvey === id ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                            }`}
-                            title={HIPS_SURVEYS[id].label}
-                          >
-                            {id === 'dss2' ? 'DSS2 가시광' : id === '2mass' ? '2MASS' : 'AllWISE'}
-                          </button>
-                        ))}
-                      </div>
-                      <label className="flex items-center justify-between gap-2 text-slate-300">
-                        <span className="whitespace-nowrap">실사 밝기</span>
-                        <input
-                          type="range"
-                          min={0.2}
-                          max={1}
-                          step={0.05}
-                          value={skyOpacity}
-                          onChange={(e) => setSkyOpacity(Number(e.target.value))}
-                          className="w-32 accent-emerald-500"
-                        />
-                      </label>
+                      <Segmented
+                        value={hipsSurvey}
+                        onChange={(v) => setHipsSurvey(v as HipsSurveyId)}
+                        color="bg-emerald-600"
+                        options={(Object.keys(HIPS_SURVEYS) as HipsSurveyId[]).map((id) => ({
+                          id,
+                          label: id === 'dss2' ? '가시광 DSS2' : id === '2mass' ? '적외선 2MASS' : '적외선 WISE',
+                          title: HIPS_SURVEYS[id].label,
+                        }))}
+                      />
+                      <SliderRow label="배경 밝기" value={skyOpacity} min={0.2} max={1} onChange={setSkyOpacity} accent="accent-emerald-500" />
                     </>
                   )}
-                  <label className="flex items-center justify-between text-slate-200 font-medium cursor-pointer">
-                    <span>내 사진 겹치기 (풀린 위치에)</span>
-                    <input
-                      type="checkbox"
-                      checked={showPhotoOverlay}
-                      onChange={(e) => setShowPhotoOverlay(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-rose-500 focus:ring-0"
-                    />
-                  </label>
+                  <ToggleRow
+                    icon={<ImageIcon className="w-3.5 h-3.5 text-rose-400" />}
+                    label="내 사진 겹치기"
+                    checked={showPhotoOverlay}
+                    onChange={setShowPhotoOverlay}
+                  />
                   {showPhotoOverlay && (
-                    <label className="flex items-center justify-between gap-2 text-slate-300">
-                      <span className="whitespace-nowrap">사진 투명도</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={1}
-                        step={0.05}
-                        value={photoOpacity}
-                        onChange={(e) => setPhotoOpacity(Number(e.target.value))}
-                        className="w-32 accent-rose-500"
-                      />
-                    </label>
+                    <SliderRow label="사진 진하기" value={photoOpacity} min={0} max={1} onChange={setPhotoOpacity} accent="accent-rose-500" />
                   )}
                   {showPhotoOverlay && !showHybridSky && (
-                    <p className="text-[10px] text-slate-500">사진 겹치기는 실사 배경을 켰을 때 함께 그려집니다.</p>
+                    <p className="text-[10px] text-slate-500 pl-6">사진은 실사 배경을 켰을 때 함께 그려집니다.</p>
                   )}
-                </div>
+                </PanelSection>
 
-                {/* 주변 별자리 진하기 */}
-                <div className="space-y-2 pb-2 border-b border-slate-800">
-                  <div className="text-slate-200 font-medium">주변 별자리 (사진의 별자리 제외)</div>
-                  <label className="flex items-center justify-between gap-2 text-slate-300">
-                    <span className="whitespace-nowrap">선 진하기</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={neighborLineOpacity}
-                      onChange={(e) => setNeighborLineOpacity(Number(e.target.value))}
-                      className="w-32 accent-sky-500"
-                    />
-                    <span className="w-8 text-right font-mono text-[10px] text-slate-400">{Math.round(neighborLineOpacity * 100)}%</span>
-                  </label>
-                  <label className="flex items-center justify-between gap-2 text-slate-300">
-                    <span className="whitespace-nowrap">이름 진하기</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={neighborLabelOpacity}
-                      onChange={(e) => setNeighborLabelOpacity(Number(e.target.value))}
-                      className="w-32 accent-sky-500"
-                    />
-                    <span className="w-8 text-right font-mono text-[10px] text-slate-400">{Math.round(neighborLabelOpacity * 100)}%</span>
-                  </label>
-                  <div className="flex items-center justify-between gap-2 text-slate-300">
-                    <span className="whitespace-nowrap">이름 크기</span>
-                    <div className="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 w-40">
-                      {(['small', 'normal', 'large'] as const).map((sz) => (
+                {/* ③ 별자리 선 모양 */}
+                <PanelSection icon={<Palette className="w-3.5 h-3.5" />} title="별자리 선 모양" tint="text-indigo-300">
+                  <div className="grid grid-cols-2 gap-1">
+                    {[
+                      { id: 'glow', label: '네온 (추천)', dot: '#38bdf8' },
+                      { id: 'sharp', label: '흰색 선명', dot: '#f8fafc' },
+                      { id: 'amber', label: '황금색', dot: '#fbbf24' },
+                      { id: 'subtle', label: '은은한 보라', dot: '#a78bfa' },
+                    ].map((opt) => {
+                      const on = showConstellationLines && lineStyle === opt.id;
+                      return (
                         <button
-                          key={sz}
-                          onClick={() => setNeighborLabelSize(sz)}
-                          className={`py-0.5 rounded-lg text-[10px] font-medium ${
-                            neighborLabelSize === sz ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setLineStyle(opt.id as LineBrightness);
+                            setShowConstellationLines(true);
+                          }}
+                          className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-medium border transition-all ${
+                            on ? 'bg-sky-950/80 border-sky-600 text-white' : 'border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
                           }`}
                         >
-                          {sz === 'small' ? '작게' : sz === 'normal' ? '보통' : '크게'}
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: opt.dot, boxShadow: `0 0 6px ${opt.dot}` }} />
+                          {opt.label}
                         </button>
-                      ))}
-                    </div>
+                      );
+                    })}
                   </div>
-                </div>
-
-                {/* 1. Constellation Line Brightness/Style */}
-                <div className="space-y-1.5">
-                  <label className="text-slate-300 font-medium block">별자리 선 스타일 & 밝기</label>
-                  <div className="grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
-                    {[
-                      { id: 'glow', label: '✨ 네온 발광 (추천)' },
-                      { id: 'sharp', label: '⚪ 고선명 화이트' },
-                      { id: 'amber', label: '🌟 황금빛 클래식' },
-                      { id: 'subtle', label: '🔹 은은한 보라 (DSO 강조)' },
-                      { id: 'off', label: '❌ 별자리 선 숨김' },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        onClick={() => {
-                          setLineStyle(opt.id as LineBrightness);
-                          setShowConstellationLines(opt.id !== 'off');
-                        }}
-                        className={`px-2 py-1.5 rounded-lg text-left text-[11px] font-medium transition-all ${
-                          (showConstellationLines ? lineStyle : 'off') === opt.id
-                            ? 'bg-sky-600 text-white shadow'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 2. Line Thickness */}
-                <div className="space-y-1.5">
-                  <label className="text-slate-300 font-medium block">별자리 선 굵기</label>
-                  <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800">
-                    {[
-                      { id: 'thin', label: '보통 (1.2px)' },
-                      { id: 'normal', label: '선명 (1.8px)' },
-                      { id: 'thick', label: '굵게 (2.6px)' },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        onClick={() => setLineWidth(opt.id as 'thin' | 'normal' | 'thick')}
-                        className={`flex-1 py-1 rounded-lg text-center text-[11px] font-medium transition-all ${
-                          lineWidth === opt.id
-                            ? 'bg-indigo-600 text-white shadow'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 3. Constellation Scope Filter */}
-                <div className="space-y-1.5">
-                  <label className="text-slate-300 font-medium block">별자리 표시 범위</label>
-                  <div className="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => setConstellationFilter('all')}
-                      className={`py-1.5 rounded-lg text-center text-[11px] font-medium transition-all ${
-                        constellationFilter === 'all'
-                          ? 'bg-sky-600 text-white shadow'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      전천 별자리 (선택 반영)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConstellationFilter('matched_only')}
-                      className={`py-1.5 rounded-lg text-center text-[11px] font-medium transition-all ${
-                        constellationFilter === 'matched_only'
-                          ? 'bg-sky-600 text-white shadow'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      사진 매칭 별자리만
-                    </button>
-                  </div>
-                </div>
-
-                {/* 4. Layer Visibility Checkboxes */}
-                <div className="space-y-2 pt-1 border-t border-slate-800">
-                  <label className="flex items-center justify-between text-slate-300 cursor-pointer">
-                    <span>별자리 선 (Asterism Lines) 표시</span>
-                    <input
-                      type="checkbox"
-                      checked={showConstellationLines && lineStyle !== 'off'}
-                      onChange={(e) => {
-                        setShowConstellationLines(e.target.checked);
-                        if (e.target.checked && lineStyle === 'off') setLineStyle('glow');
-                      }}
-                      className="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-0"
+                  <FieldRow label="굵기">
+                    <Segmented
+                      value={lineWidth}
+                      onChange={(v) => setLineWidth(v as 'thin' | 'normal' | 'thick')}
+                      color="bg-indigo-600"
+                      options={[
+                        { id: 'thin', label: '가늘게' },
+                        { id: 'normal', label: '보통' },
+                        { id: 'thick', label: '굵게' },
+                      ]}
                     />
-                  </label>
-
-                  <label className="flex items-center justify-between text-slate-300 cursor-pointer">
-                    <span>별자리 이름 라벨 (한글/IAU) 표시</span>
-                    <input
-                      type="checkbox"
-                      checked={showConstellationNames}
-                      onChange={(e) => setShowConstellationNames(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-0"
+                  </FieldRow>
+                  <FieldRow label="범위">
+                    <Segmented
+                      value={constellationFilter}
+                      onChange={(v) => setConstellationFilter(v as typeof constellationFilter)}
+                      color="bg-sky-600"
+                      options={[
+                        { id: 'all', label: '모든 별자리' },
+                        { id: 'matched_only', label: '사진 속 별자리만' },
+                      ]}
                     />
-                  </label>
+                  </FieldRow>
+                </PanelSection>
 
-                  <label className="flex items-center justify-between text-emerald-300 font-medium cursor-pointer">
-                    <span>딥스카이 천체 (M/NGC/IC) 마커 표시</span>
-                    <input
-                      type="checkbox"
-                      checked={showDeepSkyObjects}
-                      onChange={(e) => setShowDeepSkyObjects(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"
+                {/* ④ 주변 별자리 (사진의 별자리는 늘 또렷하게) */}
+                <PanelSection icon={<Contrast className="w-3.5 h-3.5" />} title="주변 별자리 진하기" hint="사진 속 별자리 제외" tint="text-sky-300" last>
+                  <SliderRow label="선" value={neighborLineOpacity} min={0} max={1} onChange={setNeighborLineOpacity} accent="accent-sky-500" />
+                  <SliderRow label="이름" value={neighborLabelOpacity} min={0} max={1} onChange={setNeighborLabelOpacity} accent="accent-sky-500" />
+                  <FieldRow label="이름 크기">
+                    <Segmented
+                      value={neighborLabelSize}
+                      onChange={(v) => setNeighborLabelSize(v as 'small' | 'normal' | 'large')}
+                      color="bg-sky-600"
+                      options={[
+                        { id: 'small', label: '작게' },
+                        { id: 'normal', label: '보통' },
+                        { id: 'large', label: '크게' },
+                      ]}
                     />
-                  </label>
-
-                  {showDeepSkyObjects && (
-                    <label className="flex items-center justify-between text-slate-300 pl-3 cursor-pointer">
-                      <span>↳ 딥스카이 천체 이름 라벨 표시</span>
-                      <input
-                        type="checkbox"
-                        checked={showDsoLabels}
-                        onChange={(e) => setShowDsoLabels(e.target.checked)}
-                        className="rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"
-                      />
-                    </label>
-                  )}
-
-                  <label className="flex items-center justify-between text-slate-300 cursor-pointer">
-                    <span>배경 별 및 주요 밝은 별 표시</span>
-                    <input
-                      type="checkbox"
-                      checked={showStars}
-                      onChange={(e) => setShowStars(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-0"
-                    />
-                  </label>
-
-                  {showStars && (
-                    <label className="flex items-center justify-between text-slate-300 pl-3 cursor-pointer">
-                      <span>↳ 주요 별 이름 라벨 표시</span>
-                      <input
-                        type="checkbox"
-                        checked={showStarNames}
-                        onChange={(e) => setShowStarNames(e.target.checked)}
-                        className="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-0"
-                      />
-                    </label>
-                  )}
-
-                  <label className="flex items-center justify-between text-slate-300 cursor-pointer">
-                    <span>적경/적위 천구 좌표 격자선</span>
-                    <input
-                      type="checkbox"
-                      checked={showGrid}
-                      onChange={(e) => setShowGrid(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-0"
-                    />
-                  </label>
-
-                </div>
+                  </FieldRow>
+                </PanelSection>
 
               </div>
             )}
@@ -2893,7 +2848,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
                       onOpenArchivedJob?.(entry.jobId);
                     }}
                   >
-                    <title>{`${entry.title} — 눌러서 이 작업 열기`}</title>
+                    <title>{`${entry.title} — 눌러서 현재 사진으로 바꾸기`}</title>
                     {/* 어두운 바깥 테두리 + 밝은 노란 테두리 + 빛번짐: 어두운 성도 위에서도 또렷하게 */}
                     <polygon
                       points={pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}
