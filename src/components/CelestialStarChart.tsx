@@ -952,6 +952,20 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
   // ─── 분석한 사진 모두 보기 (보관된 작업기록의 사진을 풀린 위치에 한꺼번에) ───
   const archiveCanvasRef = useRef<HTMLCanvasElement>(null);
   const [showArchive, setShowArchive] = useState(false);
+  // '사진 모두'일 때 성도(사진을 뺀 모든 표시)의 밝기 — 기억해 둔다
+  const [archiveChartBrightness, setArchiveChartBrightness] = useState<number>(() => {
+    try {
+      const v = Number(localStorage.getItem('astroplate_chart_archive_brightness'));
+      return Number.isFinite(v) && v > 0 && v <= 1 ? v : 0.35;
+    } catch {
+      return 0.35;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('astroplate_chart_archive_brightness', String(archiveChartBrightness));
+    } catch {}
+  }, [archiveChartBrightness]);
   type ArchiveEntry = {
     jobId: string;
     title: string;
@@ -1282,6 +1296,8 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
     ro.observe(el);
     // React 의 onWheel 은 passive 라 페이지 스크롤을 막지 못하므로 직접 등록
     const onWheel = (e: WheelEvent) => {
+      // 성도 위에 띄운 조절 상자(밝기 슬라이더 등) 위에서는 확대·축소하지 않음
+      if ((e.target as HTMLElement | null)?.closest?.('[data-chart-overlay]')) return;
       e.preventDefault();
       zoomBy(e.deltaY < 0 ? 1.25 : 1 / 1.25);
     };
@@ -2357,13 +2373,13 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
         <canvas
           ref={skyCanvasRef}
           className="absolute inset-0 w-full h-full pointer-events-none transition-[filter,opacity] duration-300"
-          style={showArchive ? { opacity: 0.45, filter: 'brightness(0.55) saturate(0.6)' } : undefined}
+          style={showArchive ? { filter: `brightness(${archiveChartBrightness}) saturate(${0.5 + archiveChartBrightness * 0.5})` } : undefined}
         />
         {/* 2. 전천 카탈로그 배경 별 캔버스 (HYG + Tycho-2 + 심우주 인덱스) */}
         <canvas
           ref={starsCanvasRef}
           className="absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-300"
-          style={showArchive ? { opacity: 0.35 } : undefined}
+          style={showArchive ? { opacity: archiveChartBrightness } : undefined}
         />
         {/* 3a. 분석한 사진 모두 (보관된 작업기록) */}
         <canvas
@@ -2391,7 +2407,7 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
           }}
         >
           {showArchive && (
-            <style>{`.chart-archive-dim > :not(defs):not(style):not(.archived-photo-outlines):not(.photo-fov-marker){opacity:.3;transition:opacity .3s}`}</style>
+            <style>{`.chart-archive-dim > :not(defs):not(style):not(.archived-photo-outlines):not(.photo-fov-marker){opacity:${archiveChartBrightness.toFixed(2)}}`}</style>
           )}
           <defs>
             {/* 사진 영역을 비우는 마스크 (흰색 = 보임, 검정 = 가림) */}
@@ -3087,6 +3103,28 @@ export const CelestialStarChart: React.FC<CelestialStarChartProps> = ({
             −
           </button>
         </div>
+        {/* '사진 모두' 성도 밝기 조절 (사진·사진 테두리는 조절에서 빠짐) */}
+        {showArchive && (
+          <div
+            className="absolute left-1/2 -translate-x-1/2 bottom-12 sm:bottom-4 z-20 flex items-center gap-3 px-4 py-2 rounded-2xl bg-slate-950/85 backdrop-blur-md border border-slate-700 shadow-xl text-xs text-slate-200"
+            onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            data-chart-overlay
+          >
+            <span className="whitespace-nowrap font-semibold">성도 밝기</span>
+            <input
+              type="range"
+              min={0.05}
+              max={1}
+              step={0.05}
+              value={archiveChartBrightness}
+              onChange={(e) => setArchiveChartBrightness(Number(e.target.value))}
+              aria-label="성도 밝기 (사진 제외)"
+              className="w-40 sm:w-56 accent-amber-400 cursor-pointer"
+            />
+            <span className="w-9 text-right font-mono text-[11px] text-amber-300">{Math.round(archiveChartBrightness * 100)}%</span>
+          </div>
+        )}
         {showHybridSky && (
           <div className="absolute left-3 bottom-3 flex items-center gap-2 text-[10px] pointer-events-none">
             <span className="px-2 py-1 rounded-lg bg-slate-950/80 border border-slate-700 text-slate-300">
